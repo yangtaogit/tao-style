@@ -38,7 +38,7 @@ The current repository location is only a development and validation workspace. 
 5. Choose series colors from data semantics before series count, following the Color decision rules in `references/scientific-plotting.md`: independent categories use categorical colors; a shared ordered parameter uses a gradient even for two or three curves. Then apply typography, line widths, marker sizes, tick style, legend placement, panel labels, and export settings consistently.
 6. When the user does not specify an output format, save only one SVG file. Do not also create PNG, PDF, TIFF, or preview copies. Generate another format only when explicitly requested or required by the target medium; interactive HTML requests use the shared-resource export in `references/plotly.md`.
 7. Check that labels, units, legends, annotations, color scales, and tick text remain readable at the target output size.
-8. Verify the rendered figure when possible, especially for clipping, overlapping text, low contrast, and illegible symbols.
+8. Verify the rendered figure when possible, especially for clipping, overlapping text, low contrast, and illegible symbols. Treat legend placement rules as preferred defaults: if the rendered figure looks better with the legend elsewhere, adjust it.
 
 ## Scientific Slides Workflow
 

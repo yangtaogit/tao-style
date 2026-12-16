@@ -160,6 +160,8 @@ Keep colorbars outside the right side of the axes with a vertical layout and bla
 
 ## Legend
 
+Everything in this section is Tao's preferred starting point, not a fixed rule. Apply it first (the helper does), then look at the rendered figure. If another choice is clearly better looking, adjust: another outside side, inside instead of outside or the reverse, another position, column count, or clearance. Use the helper's `side=`, `outside=`, `loc=`, `headroom=` or `clearance=` for this. Keep the frame, font and alignment conventions when adjusting. Mention a notable override in one line.
+
 Decide inside vs outside from the empty space in the axes box, not from the number of entries. For legends with four or more entries, never widen axis limits, shrink the axes box, or move data only to make room for a legend. Legends with at most three entries follow the short-legend rule below.
 
 - Inside: if an empty region of the axes box holds the whole legend, place it there without a border. Every visible entry (handle plus text) keeps at least `0.03 in` from any data: lines, markers, fills, error bars, images and annotations. Use 1–3 columns, keep the legend box within 40% of the axes-box area, and prefer the roomiest slot, then the slot nearest an axes corner, then fewer columns. This applies to any entry count of four or more: a legend with many entries may sit inside a large empty corner.

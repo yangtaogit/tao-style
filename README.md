@@ -107,6 +107,7 @@
 
 ### Legend
 
+- 以下规则是优先方案，不是硬性规定：先按规则放置，再根据实际出图的美观度自行调整，例如换到另一侧、改放框内或框外、挪动位置。
 - 按坐标框内的空白决定 legend 放在框内还是框外，不按条目数；4 条及以上时不为放 legend 而压缩数据区域。
 - 框内有足够空白（每个条目与数据至少留 `0.03 in`）时放在框内，不加边框。
 - 3 条及以下的 legend 优先放在框内，与数据至少留 `0.09 in`：横排成一行并水平居中，或竖排成一列并与坐标框顶边对齐（角落空着时靠角，两侧有数据时可放在中间），不出现上二下一的排法；数据铺满坐标框时，略微放大 y 轴范围腾出空间（最多 30%，并对齐到下一个刻度）。这只是优先方案，最终以美观为准：标签特别长、框内放不下或放进去显得拥挤时，仍然放到框外。
@@ -391,6 +392,7 @@ See `references/scientific-plotting.md` for complete Matplotlib parameters and h
 
 ### Legends
 
+- These rules are the preferred default, not fixed requirements: place the legend by the rules first, then adjust it by how the rendered figure looks, for example another side, inside instead of outside, or another position.
 - Decide inside vs outside from the empty space in the axes box, not from the number of entries; with four or more entries, never compress the data area to make room for a legend.
 - If an empty region holds the legend with at least `0.03 in` between every entry and the data, place it inside without a frame.
 - Legends with three or fewer entries prefer the inside, at least `0.09 in` from the data: one horizontally centered row, or one column aligned to the top of the axes box (in a corner when it is free, or between data in the middle), never two entries over one. When the data fill the box, the y range grows slightly to make room (at most 30%, snapped to the next tick). This is a preference, not a requirement; appearance comes first, so very long labels, or a legend that would not fit or would look crowded inside, still go outside.
