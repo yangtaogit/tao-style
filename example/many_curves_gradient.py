@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Example: temperature-driven colors with an outside framed legend."""
+"""Example: temperature-driven colors; the legend goes wherever empty space allows."""
 
 from __future__ import annotations
 
@@ -54,7 +54,8 @@ def main() -> None:
     ax.set_xlim(0, 12)
     ax.set_ylim(0, 0.95)
     ax.minorticks_on()
-    apply_matplotlib_legend(ax)
+    # Parameter sweep: an outside legend would prefer the right side.
+    apply_matplotlib_legend(ax, ordered=True)
 
     set_fixed_axes_box(fig, ax, DEFAULT_ASPECT)
 

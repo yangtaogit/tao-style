@@ -160,12 +160,19 @@ Keep colorbars outside the right side of the axes with a vertical layout and bla
 
 ## Legend
 
-- For legends inside the plotting frame, do not draw a legend border.
-- When many curves make the legend large or likely to cover data, place the legend outside the plotting frame on the right.
-- Outside legends should prefer a vertical single-column layout and be framed.
-- If an outside single-column legend exceeds the axes-box height, split the entries evenly into multiple columns to keep the legend compact.
-- Use the same frame color and line width as the XY axis box for outside legend borders: black, `0.6 pt`.
-- Prefer the outside-right legend for more than about five legend items, or earlier if the legend overlaps important data.
+Decide inside vs outside from the empty space in the axes box, not from the number of entries. Never widen axis limits, shrink the axes box, or move data only to make room for a legend.
+
+- Inside: if an empty region of the axes box holds the whole legend, place it there without a border. Every visible entry (handle plus text) keeps at least `0.06 in` from any data: lines, markers, fills, error bars, images and annotations. Use 1–3 columns, keep the legend box within 40% of the axes-box area, and prefer the roomiest slot, then the slot nearest an axes corner, then fewer columns. This applies to any entry count: a legend with many entries may sit inside a large empty corner, while even two or three curves that fill the box need an outside legend.
+- Outside: when no such region exists, place the legend outside the axes box in a white frame with rounded corners (Matplotlib's default legend radius, `0.2 em`) and the axis-box stroke: black, `0.6 pt`.
+- Outside side:
+  - Right: ordered parameter sweeps and portrait axes, unless the right legend would be wider than 80% of the axes width. Also categorical legends that need three or more rows across the axes width but stay within 50% of the axes width on the right.
+  - Top: categorical legends that fit the axes width in one or two rows, when the space above the axes is free.
+  - Bottom: the top case when the top is busy (title, secondary top axis, top tick labels, a panel above), and legends whose right placement would be too wide, such as long labels.
+  - Skip a side occupied by a colorbar or a neighboring panel.
+- Outside frame alignment:
+  - Top and bottom frames span exactly the axes-box width. Entries sit on an equal-width grid read left to right by row, with as many columns as fit and balanced rows. Keep `0.08 in` from the x title or the top-axis labels.
+  - A right frame keeps its natural height with its top edge flush with the axes-box top, `0.06 in` right of the axes box or its right-side labels. Use one column read top to bottom; split into evenly filled columns only when the natural height would exceed the axes-box height.
+- Multi-panel figures: the helper decides per axes; for one shared legend across panels, choose its position manually with the same frame rules.
 
 ## Axes Box Size and Aspect Ratio
 
@@ -244,12 +251,15 @@ set_equal_xy_axes_box(fig, ax, xlim=(0, 10), ylim=(0, 5))
 save_adaptive_figure(fig, "equal_xy_figure.svg")
 ```
 
-For legends, use the helper when available:
+For legends, use the helper when available. Call it after the data, limits and labels are final; if `set_fixed_axes_box` or `add_matplotlib_colorbar` runs afterwards, the legend is laid out again automatically:
 
 ```python
 from scripts.apply_tao_style import apply_matplotlib_legend
 
-apply_matplotlib_legend(ax)
+apply_matplotlib_legend(ax)                # inside if empty space fits, else outside
+apply_matplotlib_legend(ax, ordered=True)  # parameter sweep: outside prefers the right
+apply_matplotlib_legend(ax, side="bottom") # force an outside side
+apply_matplotlib_legend(ax, outside=False, loc="upper right")  # explicit inside position
 ```
 
 For base-10 log axes, use the helper formatter when available:

@@ -103,10 +103,25 @@ GRID_LINE_STYLE = ":"
 AXIS_LABEL_SIZE = 9
 TICK_LABEL_SIZE = 8
 LEGEND_FONT_SIZE = 8
+# Legacy count rule; apply_matplotlib_legend now decides by empty space.
 LEGEND_MANY_ITEMS_THRESHOLD = 5
-# Approximates the profile rule "split when the outside legend exceeds the
-# axes-box height": about eight 8 pt rows fit the default 2.0 in axes box.
+# Static fallback for matplotlib_legend_kwargs(); apply_matplotlib_legend
+# measures how many rows fit the axes-box height instead.
 LEGEND_OUTSIDE_MAX_ROWS = 8
+LEGEND_SIDES = ("right", "top", "bottom")
+LEGEND_INSIDE_CLEARANCE_IN = 0.06      # free margin around every inside entry
+LEGEND_INSIDE_CLEARANCE_CAP_IN = 0.20  # more room no longer improves a slot
+LEGEND_INSIDE_MAX_COLUMNS = 3
+LEGEND_INSIDE_MAX_AREA_FRAC = 0.40     # of the axes-box area
+LEGEND_OUTSIDE_GAP_RIGHT_IN = 0.06
+LEGEND_OUTSIDE_GAP_TOP_BOTTOM_IN = 0.08
+LEGEND_FRAME_PAD_EM = 0.5
+LEGEND_FRAME_ROUNDING_EM = 0.2         # Matplotlib's default legend corner radius
+LEGEND_RIGHT_COLUMN_GAP_EM = 1.5
+LEGEND_GRID_CELL_GAP_EM = 1.0
+LEGEND_TOP_MAX_ROWS = 2
+LEGEND_RIGHT_MAX_WIDTH_FRAC = 0.5
+LEGEND_RIGHT_MAX_WIDTH_FRAC_ORDERED = 0.8
 LINE_WIDTH = 1.0
 LINE_STYLES = ["-", "--", ":", "-."]
 LINE_STYLE = LINE_STYLES[0]
@@ -227,6 +242,7 @@ def set_fixed_axes_box(
         axes_width / figure_width,
         axes_height / figure_height,
     ])
+    _refresh_tao_legend(ax)
     return fig, ax
 
 
@@ -289,6 +305,7 @@ def set_equal_xy_axes_box(
         axes_height / figure_height,
     ])
     ax.set_aspect("equal", adjustable="box")
+    _refresh_tao_legend(ax)
     return fig, ax
 
 
@@ -356,6 +373,7 @@ def add_matplotlib_colorbar(
     ])
     colorbar = fig.colorbar(mappable, cax=cax, **kwargs)
     colorbar.outline.set_linewidth(AXIS_LINE_WIDTH)
+    _refresh_tao_legend(ax)  # the right side is now taken by the colorbar
     return colorbar
 
 
@@ -684,16 +702,23 @@ def matplotlib_rcparams(serializable: bool = False, svg_fonttype: str = "path") 
 
 
 def matplotlib_legend_kwargs(outside: bool = False, n_items: int | None = None) -> dict[str, object]:
-    """Return Tao Style legend keyword arguments for Matplotlib."""
+    """Return static Tao Style legend keyword arguments for Matplotlib.
+
+    This is a fallback for direct ``ax.legend(**kwargs)`` calls: frameless
+    inside, or a rounded frame outside right with its top edge flush with the
+    axes box. Prefer apply_matplotlib_legend(), which looks for empty space
+    inside the axes first and aligns outside frames with the axes box.
+    """
 
     if outside:
         ncol = 1
         if n_items is not None and n_items > LEGEND_OUTSIDE_MAX_ROWS:
             ncol = math.ceil(n_items / LEGEND_OUTSIDE_MAX_ROWS)
         return {
-            "loc": "center left",
-            "bbox_to_anchor": (1.02, 0.5),
+            "loc": "upper left",
+            "bbox_to_anchor": (1.02, 1.0),
             "frameon": True,
+            "fancybox": True,
             "ncol": ncol,
             "borderaxespad": 0.0,
         }
@@ -718,23 +743,538 @@ def apply_matplotlib_grid(ax, enabled: bool = True):
     return ax
 
 
-def apply_matplotlib_legend(ax, outside=None, **kwargs):
-    """Apply Tao Style legend placement and frame styling to a Matplotlib axes."""
+class OutsideLegend:
+    """Artists of an axes-aligned outside legend: one frame plus column legends."""
 
+    def __init__(self, side: str, frame, legends: list):
+        self.side = side
+        self.frame = frame
+        self.legends = legends
+
+    def remove(self) -> None:
+        for artist in (self.frame, *self.legends):
+            try:
+                artist.remove()
+            except (ValueError, NotImplementedError):
+                pass
+
+
+def apply_matplotlib_legend(
+    ax,
+    outside: bool | None = None,
+    *,
+    side: str | None = None,
+    ordered: bool = False,
+    clearance: float = LEGEND_INSIDE_CLEARANCE_IN,
+    **kwargs,
+):
+    """Place a Tao Style legend by available space, not by entry count.
+
+    outside=None (default): look for an empty region inside the axes box that
+    holds the whole legend with ``clearance`` inches between every entry and
+    the data. If one exists, draw a frameless inside legend there; otherwise
+    draw an outside legend. Axis limits and the axes box are never changed to
+    make room.
+
+    Outside legends get a rounded black 0.6 pt frame. Top/bottom frames span
+    exactly the axes-box width with entries on an equal-width grid read row by
+    row; a right frame keeps its natural height with its top edge flush with
+    the axes box. ``side`` forces "right", "top" or "bottom"; otherwise ordered
+    parameter sweeps (``ordered=True``) and portrait axes prefer the right,
+    compact categorical legends prefer the top (bottom when the top is busy),
+    and long labels go below instead of widening the canvas.
+
+    outside=False keeps the legend inside (best empty slot, else loc="best");
+    outside=True skips the inside search. Extra keyword arguments go to the
+    inside ``ax.legend`` call; passing ``loc`` places an inside legend there
+    directly. Call after data, limits and labels are final; the legend is
+    re-laid out automatically when set_fixed_axes_box() later resizes the axes.
+
+    Returns the inside ``Legend``, an ``OutsideLegend``, or None without labels.
+    """
+
+    if side is not None and side not in LEGEND_SIDES:
+        raise ValueError(f"side must be one of {LEGEND_SIDES}, got {side!r}")
+    ax._tao_style_legend_request = {
+        "outside": outside,
+        "side": side,
+        "ordered": ordered,
+        "clearance": clearance,
+        "kwargs": dict(kwargs),
+    }
+    _clear_tao_legend(ax)
     handles, labels = ax.get_legend_handles_labels()
-    if outside is None:
-        outside = len(labels) > LEGEND_MANY_ITEMS_THRESHOLD
+    if not labels:
+        return None
 
-    legend_kwargs = matplotlib_legend_kwargs(outside, len(labels))
-    legend_kwargs.update(kwargs)
-    legend = ax.legend(**legend_kwargs)
-    if outside and legend is not None:
-        frame = legend.get_frame()
-        frame.set_edgecolor(AXIS_COLOR)
-        frame.set_linewidth(AXIS_LINE_WIDTH)
-        frame.set_facecolor("white")
-        frame.set_alpha(1.0)
-    return legend
+    fig = ax.figure
+    if outside is not True and side is None:
+        if "loc" in kwargs:
+            legend = ax.legend(handles, labels, **{"frameon": False, **kwargs})
+            ax._tao_style_legend_artists = [legend]
+            return legend
+        slot = _find_inside_legend_slot(fig, ax, handles, labels, clearance, kwargs)
+        if slot is not None:
+            ncol, x_frac, y_frac = slot
+            legend = ax.legend(
+                handles,
+                labels,
+                **{
+                    "frameon": False,
+                    **kwargs,
+                    "ncol": ncol,
+                    "loc": "lower left",
+                    "bbox_to_anchor": (x_frac, y_frac),
+                    "borderaxespad": 0.0,
+                },
+            )
+            ax._tao_style_legend_artists = [legend]
+            return legend
+        if outside is False:
+            legend = ax.legend(handles, labels, **{"frameon": False, "loc": "best", **kwargs})
+            ax._tao_style_legend_artists = [legend]
+            return legend
+
+    if kwargs:
+        warnings.warn(
+            "apply_matplotlib_legend: keyword arguments apply to inside legends only "
+            f"and were ignored for the outside legend: {sorted(kwargs)}",
+            stacklevel=2,
+        )
+    result = _draw_outside_legend(fig, ax, handles, labels, side=side, ordered=ordered)
+    ax._tao_style_legend_artists = [result.frame, *result.legends]
+    return result
+
+
+def _refresh_tao_legend(ax) -> None:
+    """Re-run apply_matplotlib_legend after the axes box changed size."""
+
+    request = getattr(ax, "_tao_style_legend_request", None)
+    if request is None or not getattr(ax, "_tao_style_legend_artists", None):
+        return
+    apply_matplotlib_legend(
+        ax,
+        request["outside"],
+        side=request["side"],
+        ordered=request["ordered"],
+        clearance=request["clearance"],
+        **request["kwargs"],
+    )
+
+
+def _clear_tao_legend(ax) -> None:
+    for artist in getattr(ax, "_tao_style_legend_artists", None) or []:
+        try:
+            artist.remove()
+        except (ValueError, NotImplementedError):
+            pass
+    ax._tao_style_legend_artists = []
+    if ax.get_legend() is not None:
+        ax.get_legend().remove()
+
+
+def _legend_renderer(fig):
+    fig.canvas.draw()
+    return fig.canvas.get_renderer()
+
+
+def _legend_em_px(fig) -> float:
+    from matplotlib import rcParams
+    from matplotlib.font_manager import FontProperties
+
+    size_pt = FontProperties(size=rcParams["legend.fontsize"]).get_size_in_points()
+    return size_pt * fig.dpi / 72.0
+
+
+def _overlapping_axes(fig, ax, renderer):
+    """Twin axes drawn over the same box (their data and labels belong to ax)."""
+
+    box = ax.get_window_extent(renderer)
+    twins = []
+    for other in fig.axes:
+        if other is ax:
+            continue
+        ob = other.get_window_extent(renderer)
+        if all(abs(a - b) <= 1.5 for a, b in zip(ob.bounds, box.bounds)):
+            twins.append(other)
+    return twins
+
+
+def _legend_data_mask(fig, ax):
+    """Boolean mask (row 0 = bottom) of pixels drawn by data inside the axes box.
+
+    Renders the figure once on a temporary Agg canvas with axis lines, ticks,
+    grids, backgrounds and legends hidden, so lines, markers, fills, error bars,
+    images and annotations of ax and its twins count as occupied.
+    """
+
+    import numpy as np
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.legend import Legend
+
+    original_canvas = fig.canvas
+    renderer = _legend_renderer(fig)
+    hidden = []
+
+    def hide(artist):
+        hidden.append((artist, artist.get_visible()))
+        artist.set_visible(False)
+
+    for each in (ax, *_overlapping_axes(fig, ax, renderer)):
+        for spine in each.spines.values():
+            hide(spine)
+        hide(each.xaxis)
+        hide(each.yaxis)
+        hide(each.patch)
+        for child in each.child_axes:
+            hide(child)
+        for artist in each.get_children():
+            if isinstance(artist, Legend):
+                hide(artist)
+    try:
+        agg = FigureCanvasAgg(fig)
+        agg.draw()
+        rgba = np.asarray(agg.buffer_rgba()).copy()
+        box = ax.get_window_extent(agg.get_renderer())
+    finally:
+        for artist, visible in hidden:
+            artist.set_visible(visible)
+        fig.set_canvas(original_canvas)
+
+    height = rgba.shape[0]
+    x0, x1 = int(math.floor(box.x0)), int(math.ceil(box.x1))
+    r0, r1 = height - int(math.ceil(box.y1)), height - int(math.floor(box.y0))
+    patch = rgba[max(r0, 0):max(r1, 0), max(x0, 0):max(x1, 0)]
+    occupied = (patch[..., :3] < 250).any(axis=-1) & (patch[..., 3] > 0)
+    return occupied[::-1]
+
+
+def _integral_image(mask):
+    import numpy as np
+
+    table = np.zeros((mask.shape[0] + 1, mask.shape[1] + 1), dtype=np.int64)
+    table[1:, 1:] = mask.astype(np.int64).cumsum(0).cumsum(1)
+    return table
+
+
+def _occupied_count(table, x0, y0, x1, y1) -> int:
+    height, width = table.shape[0] - 1, table.shape[1] - 1
+    x0, x1 = max(0, int(x0)), min(width, int(math.ceil(x1)))
+    y0, y1 = max(0, int(y0)), min(height, int(math.ceil(y1)))
+    if x1 <= x0 or y1 <= y0:
+        return 0
+    return int(table[y1, x1] - table[y0, x1] - table[y1, x0] + table[y0, x0])
+
+
+def _entry_clearance(table, x, y, entries, cap) -> float:
+    """Largest free margin (px, up to cap) around every legend entry; -1 if hit."""
+
+    def hits(margin):
+        return any(
+            _occupied_count(table, x + a - margin, y + b - margin, x + c + margin, y + d + margin)
+            for a, b, c, d in entries
+        )
+
+    if hits(0.0):
+        return -1.0
+    if not hits(cap):
+        return cap
+    low, high = 0.0, cap
+    while high - low > 0.5:
+        mid = (low + high) / 2.0
+        if hits(mid):
+            high = mid
+        else:
+            low = mid
+    return low
+
+
+def _inside_legend_geometry(fig, ax, handles, labels, ncol, kwargs):
+    """Frameless legend size and its visible entry boxes (handle + text) in px,
+    relative to the legend's lower-left corner. Empty grid cells stay free."""
+
+    legend = ax.legend(handles, labels, **{"frameon": False, **kwargs, "ncol": ncol})
+    renderer = _legend_renderer(fig)
+    box = legend.get_window_extent(renderer)
+    texts = legend.get_texts()
+    em = texts[0].get_fontsize() * fig.dpi / 72.0
+    lead = (legend.handlelength + legend.handletextpad) * em
+    entries = []
+    for text in texts:
+        t = text.get_window_extent(renderer)
+        entries.append((t.x0 - lead - box.x0, t.y0 - box.y0, t.x1 - box.x0, t.y1 - box.y0))
+    legend.remove()
+    return box.width, box.height, entries
+
+
+def _find_inside_legend_slot(fig, ax, handles, labels, clearance, kwargs):
+    """Best empty inside slot touching the axes edges, as (ncol, x_frac, y_frac)."""
+
+    import numpy as np
+
+    kwargs = {k: v for k, v in kwargs.items() if k not in ("ncol", "loc", "bbox_to_anchor")}
+    mask = _legend_data_mask(fig, ax)
+    table = _integral_image(mask)
+    height, width = mask.shape
+    if width < 2 or height < 2:
+        return None
+    em = _legend_em_px(fig)
+    inset = 0.5 * em  # Matplotlib's default borderaxespad
+    minimum = clearance * fig.dpi
+    cap = max(LEGEND_INSIDE_CLEARANCE_CAP_IN * fig.dpi, minimum)
+    steps = 51
+
+    best = None
+    for ncol in range(1, min(LEGEND_INSIDE_MAX_COLUMNS, len(labels)) + 1):
+        w, h, entries = _inside_legend_geometry(fig, ax, handles, labels, ncol, kwargs)
+        if (w * h > LEGEND_INSIDE_MAX_AREA_FRAC * width * height
+                or w > width - 2 * inset or h > height - 2 * inset):
+            continue
+        left, right = inset, width - inset - w
+        bottom, top = inset, height - inset - h
+        xs = np.linspace(left, right, steps)
+        ys = np.linspace(bottom, top, steps)
+        candidates = ([(x, top) for x in xs] + [(x, bottom) for x in xs]
+                      + [(left, y) for y in ys] + [(right, y) for y in ys])
+        for x, y in candidates:
+            room = _entry_clearance(table, x, y, entries, cap)
+            if room < minimum:
+                continue
+            # Roomier slots first, then slots nearer an axes corner, then fewer columns.
+            corner = math.hypot(min(x - left, right - x) / width, min(y - bottom, top - y) / height)
+            score = -room / cap + corner + 0.1 * (ncol - 1) + (0.02 if y < height / 2 else 0.0)
+            if best is None or score < best[0]:
+                best = (score, ncol, x, y)
+    if best is None:
+        return None
+    _, ncol, x, y = best
+    return ncol, x / width, y / height
+
+
+def _legend_entry_sizes(fig, ax, handles, labels):
+    """Widths of single frameless entries and the tallest row height, in px."""
+
+    from matplotlib.legend import Legend
+
+    probes = []
+    for handle, label in zip(handles, labels):
+        probe = Legend(ax, [handle], [label], frameon=False, borderpad=0, borderaxespad=0)
+        ax.add_artist(probe)
+        probes.append(probe)
+    renderer = _legend_renderer(fig)
+    extents = [probe.get_window_extent(renderer) for probe in probes]
+    for probe in probes:
+        probe.remove()
+    return [e.width for e in extents], max(e.height for e in extents)
+
+
+def _axes_outer_extents(fig, ax, renderer):
+    """Right/top/bottom extents (px) of labels that belong to ax's own box.
+
+    Uses titles, axis labels, tick labels, secondary axes and twins, but not
+    a tick label that merely overhangs a corner of the box.
+    """
+
+    box = ax.get_window_extent(renderer)
+    right, top, bottom = box.x1, box.y1, box.y0
+    group = [ax, *_overlapping_axes(fig, ax, renderer)]
+    for each in group:
+        bbox = each.yaxis.get_tightbbox(renderer)
+        if bbox is not None and each is not ax:
+            right = max(right, bbox.x1)
+        bbox = each.xaxis.get_tightbbox(renderer)
+        if bbox is not None:
+            top = max(top, bbox.y1)
+            bottom = min(bottom, bbox.y0)
+        for title in (each.title, getattr(each, "_left_title", None), getattr(each, "_right_title", None)):
+            if title is not None and title.get_visible() and title.get_text():
+                top = max(top, title.get_window_extent(renderer).y1)
+        for child in each.child_axes:
+            bbox = child.get_tightbbox(renderer)
+            if bbox is None:
+                continue
+            if bbox.x1 > box.x1 + 1:
+                right = max(right, bbox.x1)
+            if bbox.y1 > box.y1 + 1:
+                top = max(top, bbox.y1)
+            if bbox.y0 < box.y0 - 1:
+                bottom = min(bottom, bbox.y0)
+    if ax.yaxis.get_label_position() == "right" or ax.yaxis.get_ticks_position() == "right":
+        bbox = ax.yaxis.get_tightbbox(renderer)
+        if bbox is not None:
+            right = max(right, bbox.x1)
+    return right, top, bottom
+
+
+def _blocked_legend_sides(fig, ax, renderer):
+    """Sides next to ax occupied by other axes such as colorbars or panels."""
+
+    box = ax.get_window_extent(renderer)
+    skip = {id(ax), *(id(a) for a in _overlapping_axes(fig, ax, renderer)),
+            *(id(c) for c in ax.child_axes)}
+    blocked = {"right": False, "top": False, "bottom": False}
+    for other in fig.axes:
+        if id(other) in skip:
+            continue
+        ob = other.get_window_extent(renderer)
+        overlaps_rows = ob.y0 < box.y1 and ob.y1 > box.y0
+        overlaps_cols = ob.x0 < box.x1 and ob.x1 > box.x0
+        if overlaps_rows and ob.x0 >= box.x1 - 1:
+            blocked["right"] = True
+        if overlaps_cols and ob.y0 >= box.y1 - 1:
+            blocked["top"] = True
+        if overlaps_cols and ob.y1 <= box.y0 + 1:
+            blocked["bottom"] = True
+    return blocked
+
+
+def _row_major_columns(n: int, ncol: int) -> tuple[list[list[int]], int]:
+    rows = math.ceil(n / ncol)
+    columns = [[r * ncol + c for r in range(rows) if r * ncol + c < n] for c in range(ncol)]
+    return columns, rows
+
+
+def _grid_legend_layout(widths, axes_width, em):
+    """Most equal-width grid columns that fit the axes width, rows balanced."""
+
+    n = len(widths)
+    pad = LEGEND_FRAME_PAD_EM * em
+    ncol = 1
+    for candidate in range(n, 0, -1):
+        columns, _ = _row_major_columns(n, candidate)
+        cell = (axes_width - 2 * pad) / candidate
+        widest = max(max(widths[i] for i in column) for column in columns)
+        if widest + LEGEND_GRID_CELL_GAP_EM * em <= cell:
+            ncol = candidate
+            break
+    rows = math.ceil(n / ncol)
+    return math.ceil(n / rows), rows
+
+
+def _right_legend_layout(n, row_h, axes_height, em, spacing):
+    pad = LEGEND_FRAME_PAD_EM * em
+    rows_fit = max(1, int((axes_height - 2 * pad + spacing) // (row_h + spacing)))
+    ncol = math.ceil(n / rows_fit)
+    rows = math.ceil(n / ncol)
+    columns = [list(range(c * rows, min((c + 1) * rows, n))) for c in range(ncol)]
+    return [c for c in columns if c], rows
+
+
+def _choose_outside_side(box, widths, right_width, ordered, top_busy, blocked, em):
+    right_frac = right_width / box.width
+    portrait = box.height > 1.05 * box.width
+    if (ordered or portrait) and right_frac <= LEGEND_RIGHT_MAX_WIDTH_FRAC_ORDERED and not blocked["right"]:
+        return "right"
+    _, rows = _grid_legend_layout(widths, box.width, em)
+    if rows <= LEGEND_TOP_MAX_ROWS:
+        if not top_busy:
+            return "top"
+        if not blocked["bottom"]:
+            return "bottom"
+    if right_frac <= LEGEND_RIGHT_MAX_WIDTH_FRAC and not blocked["right"]:
+        return "right"
+    if not blocked["bottom"]:
+        return "bottom"
+    if not blocked["right"]:
+        return "right"
+    return "top"
+
+
+def _draw_outside_legend(fig, ax, handles, labels, *, side=None, ordered=False) -> OutsideLegend:
+    from matplotlib import rcParams
+    from matplotlib.legend import Legend
+    from matplotlib.patches import FancyBboxPatch
+
+    n = len(labels)
+    widths, row_h = _legend_entry_sizes(fig, ax, handles, labels)
+    renderer = _legend_renderer(fig)
+    box = ax.get_window_extent(renderer)
+    em = _legend_em_px(fig)
+    pad = LEGEND_FRAME_PAD_EM * em
+    spacing_em = float(rcParams["legend.labelspacing"])
+    spacing = spacing_em * em
+    right_extent, top_extent, bottom_extent = _axes_outer_extents(fig, ax, renderer)
+
+    right_columns, right_rows = _right_legend_layout(n, row_h, box.height, em, spacing)
+    right_widths = [max(widths[i] for i in column) for column in right_columns]
+    right_width = (sum(right_widths) + LEGEND_RIGHT_COLUMN_GAP_EM * em * (len(right_columns) - 1)
+                   + 2 * pad)
+    if side is None:
+        top_busy = top_extent > box.y1 + 0.06 * fig.dpi
+        blocked = _blocked_legend_sides(fig, ax, renderer)
+        top_busy = top_busy or blocked["top"]
+        side = _choose_outside_side(box, widths, right_width, ordered, top_busy, blocked, em)
+
+    def fx(px):
+        return (px - box.x0) / box.width
+
+    def fy(px):
+        return (px - box.y0) / box.height
+
+    legends = []
+
+    def add_column(indices, x_px, top_px):
+        legend = Legend(
+            ax,
+            [handles[i] for i in indices],
+            [labels[i] for i in indices],
+            loc="upper left",
+            bbox_to_anchor=(fx(x_px), fy(top_px)),
+            bbox_transform=ax.transAxes,
+            frameon=False,
+            borderpad=0,
+            borderaxespad=0,
+            labelspacing=spacing_em,
+        )
+        legend.set_zorder(5)
+        ax.add_artist(legend)
+        legends.append(legend)
+
+    if side == "right":
+        frame_h = right_rows * row_h + (right_rows - 1) * spacing + 2 * pad
+        frame_w = right_width
+        x0 = right_extent + LEGEND_OUTSIDE_GAP_RIGHT_IN * fig.dpi
+        y0 = box.y1 - frame_h  # natural height, top edge flush with the axes box
+        x = x0 + pad
+        for column, column_width in zip(right_columns, right_widths):
+            add_column(column, x, box.y1 - pad)
+            x += column_width + LEGEND_RIGHT_COLUMN_GAP_EM * em
+    else:
+        ncol, _ = _grid_legend_layout(widths, box.width, em)
+        columns, rows = _row_major_columns(n, ncol)
+        widest = max(max(widths[i] for i in column) for column in columns)
+        frame_w = max(box.width, ncol * (widest + LEGEND_GRID_CELL_GAP_EM * em) + 2 * pad)
+        frame_h = rows * row_h + (rows - 1) * spacing + 2 * pad
+        x0 = box.x0 + (box.width - frame_w) / 2.0
+        if side == "top":
+            y0 = top_extent + LEGEND_OUTSIDE_GAP_TOP_BOTTOM_IN * fig.dpi
+        else:
+            y0 = bottom_extent - LEGEND_OUTSIDE_GAP_TOP_BOTTOM_IN * fig.dpi - frame_h
+        cell = (frame_w - 2 * pad) / ncol
+        offset = (cell - widest) / 2.0  # one offset for all cells keeps handles on a grid
+        for c, column in enumerate(columns):
+            add_column(column, x0 + pad + c * cell + offset, y0 + frame_h - pad)
+
+    # Rounded corners like Matplotlib's own legend frame. The patch lives in
+    # axes coordinates, so express the radius in x units and let
+    # mutation_aspect give the same physical radius vertically.
+    radius = LEGEND_FRAME_ROUNDING_EM * em
+    frame = FancyBboxPatch(
+        (fx(x0), fy(y0)),
+        frame_w / box.width,
+        frame_h / box.height,
+        boxstyle="round,pad=0,rounding_size=1",
+        mutation_scale=radius / box.width,
+        mutation_aspect=box.width / box.height,
+        transform=ax.transAxes,
+        clip_on=False,
+        facecolor="white",
+        edgecolor=AXIS_COLOR,
+        linewidth=AXIS_LINE_WIDTH,
+        zorder=4.9,
+    )
+    ax.add_patch(frame)
+    return OutsideLegend(side, frame, legends)
 
 
 def base10_log_tick_label(value: float, _position=None) -> str:
@@ -1223,24 +1763,56 @@ def plotly_axis_style(grid: bool = False) -> dict[str, object]:
     }
 
 
-def plotly_legend_style(outside: bool = False) -> dict[str, object]:
-    """Return Tao Style legend settings for Plotly."""
+def plotly_legend_style(
+    outside: bool = False,
+    side: str = "right",
+    ncol: int | None = None,
+) -> dict[str, object]:
+    """Return Tao Style legend settings for Plotly.
 
-    if outside:
+    Inside legends have no border. Outside legends follow the Matplotlib side
+    rules: "right" is vertical with its top edge at the plot-area top; "top"
+    and "bottom" are horizontal and, when ``ncol`` is given, use equal
+    ``entrywidth`` fractions so the entries span the plot-area width. Plotly
+    cannot round legend corners or measure empty space, so choose inside vs
+    outside by inspection, and check a bottom legend against the x title.
+    """
+
+    if not outside:
+        return {
+            "bgcolor": "rgba(0,0,0,0)",
+            "borderwidth": 0,
+        }
+    if side not in LEGEND_SIDES:
+        raise ValueError(f"side must be one of {LEGEND_SIDES}, got {side!r}")
+    frame = {
+        "bgcolor": "white",
+        "bordercolor": AXIS_COLOR,
+        "borderwidth": AXIS_LINE_WIDTH,
+    }
+    if side == "right":
         return {
             "orientation": "v",
             "xanchor": "left",
             "x": 1.02,
             "yanchor": "top",
             "y": 1.0,
-            "bgcolor": "white",
-            "bordercolor": AXIS_COLOR,
-            "borderwidth": AXIS_LINE_WIDTH,
+            **frame,
         }
-    return {
-        "bgcolor": "rgba(0,0,0,0)",
-        "borderwidth": 0,
+    style = {
+        "orientation": "h",
+        "xanchor": "left",
+        "x": 0.0,
+        "yanchor": "bottom" if side == "top" else "top",
+        # Bottom legends sit below the x title; adjust y and the bottom margin
+        # to the rendered title height.
+        "y": 1.02 if side == "top" else -0.22,
+        **frame,
     }
+    if ncol:
+        style["entrywidthmode"] = "fraction"
+        style["entrywidth"] = 1.0 / ncol
+    return style
 
 
 def plotly_layout_style(aspect: str = DEFAULT_ASPECT, width: int | None = None) -> dict[str, object]:
@@ -1262,11 +1834,13 @@ def apply_plotly_style(
     width: int | None = None,
     legend_outside: bool = False,
     grid: bool = False,
+    legend_side: str = "right",
+    legend_ncol: int | None = None,
 ):
     """Apply Tao Style axis and layout settings to a Plotly figure."""
 
     fig.update_layout(**plotly_layout_style(aspect, width))
-    fig.update_layout(legend=plotly_legend_style(legend_outside))
+    fig.update_layout(legend=plotly_legend_style(legend_outside, legend_side, legend_ncol))
     axis_style = plotly_axis_style(grid=grid)
     fig.update_xaxes(**axis_style)
     fig.update_yaxes(**axis_style)
@@ -1454,6 +2028,8 @@ def main() -> None:
                     "legend": {
                         "inside": plotly_legend_style(False),
                         "outside": plotly_legend_style(True),
+                        "outside_top": plotly_legend_style(True, "top"),
+                        "outside_bottom": plotly_legend_style(True, "bottom"),
                     },
                     "gradients": GRADIENT_COLORMAPS,
                     "palettes": CATEGORICAL_PALETTES,
@@ -1477,6 +2053,8 @@ def main() -> None:
                     "legend": {
                         "inside": matplotlib_legend_kwargs(False),
                         "outside": matplotlib_legend_kwargs(True),
+                        "placement": "apply_matplotlib_legend: inside when empty space fits, "
+                                     "else outside right/top/bottom with an axes-aligned rounded frame",
                     },
                     "gradients": GRADIENT_COLORMAPS,
                     "palettes": CATEGORICAL_PALETTES,
