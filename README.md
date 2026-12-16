@@ -108,7 +108,7 @@
 ### Legend
 
 - 按坐标框内的空白决定 legend 放在框内还是框外，不按条目数；不为放 legend 而压缩数据区域。
-- 框内有足够空白（每个条目与数据至少留 `0.06 in`）时放在框内，不加边框。
+- 框内有足够空白（每个条目与数据至少留 `0.03 in`）时放在框内，不加边框。
 - 放不下时置于框外，白底圆角黑色 `0.6 pt` 边框：有序参数扫描和竖版坐标框放右侧，条目较少的类别 legend 放上侧；上方已有内容或标签很长时放下侧。
 - 上/下侧 legend 外框与坐标框等宽，条目按等宽网格逐行排列；右侧 legend 保持自然高度、顶边与坐标框对齐，超出坐标框高度时才分为多列。
 
@@ -391,7 +391,7 @@ See `references/scientific-plotting.md` for complete Matplotlib parameters and h
 ### Legends
 
 - Decide inside vs outside from the empty space in the axes box, not from the number of entries; never compress the data area to make room for a legend.
-- If an empty region holds the legend with at least `0.06 in` between every entry and the data, place it inside without a frame.
+- If an empty region holds the legend with at least `0.03 in` between every entry and the data, place it inside without a frame.
 - Otherwise place it outside in a white, rounded, black `0.6 pt` frame: on the right for ordered parameter sweeps and portrait axes, on top for compact categorical legends, and below when the top is busy or the labels are long.
 - Top and bottom legend frames span exactly the axes-box width, with entries on an equal-width grid read row by row; a right legend keeps its natural height with its top edge flush with the axes box, and splits into columns only when it would exceed the axes-box height.
 

@@ -109,7 +109,7 @@ LEGEND_MANY_ITEMS_THRESHOLD = 5
 # measures how many rows fit the axes-box height instead.
 LEGEND_OUTSIDE_MAX_ROWS = 8
 LEGEND_SIDES = ("right", "top", "bottom")
-LEGEND_INSIDE_CLEARANCE_IN = 0.06      # free margin around every inside entry
+LEGEND_INSIDE_CLEARANCE_IN = 0.03      # free margin around every inside entry
 LEGEND_INSIDE_CLEARANCE_CAP_IN = 0.20  # more room no longer improves a slot
 LEGEND_INSIDE_MAX_COLUMNS = 3
 LEGEND_INSIDE_MAX_AREA_FRAC = 0.40     # of the axes-box area

@@ -2,7 +2,7 @@
 """Example: legend placement decided by empty space, not by entry count.
 
 apply_matplotlib_legend() puts a frameless legend inside when an empty region
-keeps at least 0.06 in around every entry; otherwise it goes outside in a
+keeps at least 0.03 in around every entry; otherwise it goes outside in a
 rounded frame: top/bottom frames span the axes-box width, a right frame keeps
 its natural height with its top edge flush with the axes box.
 
@@ -118,12 +118,12 @@ def outside_top_dense(ax):
 
 
 def outside_right(ax):
-    """Portrait ordered sweep: the empty triangles cannot hold the legend."""
+    """Portrait ordered sweep: the curves fill the box, leaving no inside slot."""
 
     depths = np.arange(10, 71, 10)  # m
     x = np.linspace(0, 40, 300)
     for d, color in zip(depths, ordered_series_colors(depths)):
-        ax.plot(x, 100 + x * (0.9 + 0.012 * d) + 1.6 * d, color=color, linewidth=LINE_WIDTH, label=f"{d} m")
+        ax.plot(x, 115 + 0.8 * x + 2.5 * (d - 10), color=color, linewidth=LINE_WIDTH, label=f"{d} m")
     ax.set(xlim=(0, 40), ylim=(100, 300), xlabel="Temperature [°C]", ylabel="Pressure [kPa]")
     return True
 
