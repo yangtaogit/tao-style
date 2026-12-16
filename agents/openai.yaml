@@ -1,5 +1,5 @@
 interface:
-  display_name: "Tao Style"
+  display_name: "tao-style"
   short_description: "Tao's reusable style for scientific artifacts"
   icon_small: "./assets/tao-style-icon.svg"
   icon_large: "./assets/tao-style-icon.png"

@@ -1,10 +1,10 @@
-# tao Style
+# tao-style
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-style.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/logo-style-light.svg">
-    <img src="assets/logo-style-light.svg" alt="tao Style logo" width="420">
+    <img src="assets/logo-style-light.svg" alt="tao-style logo" width="420">
   </picture>
 </p>
 
@@ -22,7 +22,7 @@
 
 <a id="chinese-version"></a>
 
-`tao Style` 是面向科研绘图和科研报告生成的个人视觉风格 Skill。Codex 或 Claude Code 可在生成图表、slides 和相关科研视觉材料时调用。
+`tao-style` 是面向科研绘图和科研报告生成的个人视觉风格 Skill。Codex 或 Claude Code 可在生成图表、slides 和相关科研视觉材料时调用。
 
 ## 范围
 
@@ -41,7 +41,7 @@
 
 ### Plotly 交互 HTML
 
-- 交互 HTML 优先使用 Plotly，沿用 Tao Style 配色、字号、线型与坐标框规则，并指定 Helvetica。
+- 交互 HTML 优先使用 Plotly，沿用 tao-style 配色、字号、线型与坐标框规则，并指定 Helvetica。
 - 多个 HTML 共用一份 `plotly.min.js` 和 `tao-fonts.css`，避免重复嵌入；支持离线打开，分享时需携带这两个文件。
 - 接受 Plotly 与 Matplotlib 正常的 3D 渲染差异，不为追求外观一致而额外修改原生渲染。
 - 具体映射和导出方式见 [Plotly 规则](references/plotly.md)；现有 Plotly helper 是基础设置，完整样式需要按该规则补齐。
@@ -123,20 +123,20 @@
 - 使用 Beamer 时，基于 [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) 模板。
 - 生成前获取或定位模板，并检查 README、示例、主题文件和构建命令。
 - 在模板副本或新的报告项目目录中生成内容，不直接修改模板源，除非明确要求修改模板。
-- slides 中的新科研图仍遵守 tao Style 科研绘图规则。
+- slides 中的新科研图仍遵守 tao-style 科研绘图规则。
 
 ## 学术文档 / Documents
 
 - 生成学术文档、manuscript、report、note 或 handout 且未指定模板时，先询问是否使用 [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document/) 模板。
 - 使用该模板时，生成前获取或定位模板，并检查 README、示例、样式文件、资源文件和构建命令。
 - 在模板副本或新的文档项目目录中生成内容，不直接修改模板源，除非明确要求修改模板。
-- 文档中新增科研图仍遵守 tao Style 科研绘图规则。
+- 文档中新增科研图仍遵守 tao-style 科研绘图规则。
 
 ## 绘图风格样例
 
 ### 色系规则总览
 
-<img src="example/color_style_overview.svg" alt="tao Style color overview" width="100%">
+<img src="example/color_style_overview.svg" alt="tao-style color overview" width="100%">
 
 <table width="100%">
   <tr>
@@ -267,13 +267,13 @@ symlink 安装：更新本仓库即可。
 请用 $tao-style 生成这张科研图。
 ```
 
-Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘图时，AI 应先询问是否采用 tao Style。
+Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘图时，AI 应先询问是否采用 tao-style。
 
 ## English Version
 
 <a id="english-version"></a>
 
-`tao Style` is a personal visual-style Skill for scientific plots and scientific reports. Codex or Claude Code can apply it when generating plots, slides, and related scientific visual materials.
+`tao-style` is a personal visual-style Skill for scientific plots and scientific reports. Codex or Claude Code can apply it when generating plots, slides, and related scientific visual materials.
 
 ## Scope
 
@@ -292,7 +292,7 @@ Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘
 
 ### Plotly Interactive HTML
 
-- Prefer Plotly for interactive HTML, retaining Tao Style colors, sizes, line styles, axes and specified Helvetica.
+- Prefer Plotly for interactive HTML, retaining tao-style colors, sizes, line styles, axes and specified Helvetica.
 - Share one `plotly.min.js` and `tao-fonts.css` across HTML pages to avoid duplicate payloads. Include both files when sharing the offline bundle.
 - Accept normal native 3D rendering differences between Plotly and Matplotlib; do not modify native rendering merely to make their appearance match.
 - See the [Plotly rules](references/plotly.md) for style mapping and export details. The current Plotly helper supplies starter settings; complete the style according to that reference.
@@ -374,20 +374,20 @@ See `references/scientific-plotting.md` for complete Matplotlib parameters and h
 - If Beamer is used, base the report on the `yangtaogit/tao-slides` template: `https://github.com/yangtaogit/tao-slides`.
 - Before generating, fetch or locate the template and inspect its README, examples, theme files, and build commands. Do not assume template filenames or build commands without checking.
 - Generate content in a copied template or a new report project directory. Do not directly modify the template source unless explicitly requested.
-- New scientific figures used in slides should still follow the tao Style scientific plotting rules.
+- New scientific figures used in slides should still follow the tao-style scientific plotting rules.
 
 ## Academic Documents Style
 
 - When generating an academic document, manuscript, report, note, or handout and no template is specified, ask whether to use the [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document/) template.
 - If `tao-document` is used, fetch or locate the template and inspect its README, examples, style files, assets, and build commands before generating.
 - Generate content in a copied template or a new document project directory. Do not directly modify the template source unless explicitly requested.
-- New scientific figures used in documents should still follow the tao Style scientific plotting rules.
+- New scientific figures used in documents should still follow the tao-style scientific plotting rules.
 
 ## Plotting Examples
 
 ### Color System Overview
 
-<img src="example/color_style_overview.svg" alt="tao Style color overview" width="100%">
+<img src="example/color_style_overview.svg" alt="tao-style color overview" width="100%">
 
 <table width="100%">
   <tr>
@@ -518,4 +518,4 @@ Explicit call:
 Please use $tao-style to generate this scientific figure.
 ```
 
-Claude Code can call `/tao-style`. If the task involves scientific plotting but does not explicitly call the Skill, the AI should ask whether to apply tao Style.
+Claude Code can call `/tao-style`. If the task involves scientific plotting but does not explicitly call the Skill, the AI should ask whether to apply tao-style.
