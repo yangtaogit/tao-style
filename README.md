@@ -107,12 +107,21 @@
 
 ### Legend
 
-- 以下规则是优先方案，不是硬性规定：先按规则放置，再根据实际出图的美观度自行调整，例如换到另一侧、改放框内或框外、挪动位置。
-- 按坐标框内的空白决定 legend 放在框内还是框外，不按条目数；4 条及以上时不为放 legend 而压缩数据区域。
-- 框内有足够空白（每个条目与数据至少留 `0.03 in`）时放在框内，不加边框。
-- 3 条及以下的 legend 优先放在框内，与数据至少留 `0.09 in`：横排成一行并水平居中，或竖排成一列并与坐标框顶边对齐（角落空着时靠角，两侧有数据时可放在中间），不出现上二下一的排法；数据铺满坐标框时，略微放大 y 轴范围腾出空间（最多 30%，并对齐到下一个刻度）。这只是优先方案，最终以美观为准：标签特别长、框内放不下或放进去显得拥挤时，仍然放到框外。
-- 放不下时置于框外，白底圆角黑色 `0.6 pt` 边框：有序参数扫描和竖版坐标框放右侧，条目较少的类别 legend 放上侧；上方已有内容或标签很长时放下侧。
-- 上/下侧 legend 外框与坐标框等宽，条目按等宽网格逐行排列；右侧 legend 保持自然高度、顶边与坐标框对齐，超出坐标框高度时才分为多列。
+以下规则是优先方案，不是硬性规定：先按规则放置，再根据实际出图的美观度自行调整，例如换到另一侧、改放框内或框外、挪动位置。
+
+- **框内还是框外**：看坐标框内的空白，不看条目数。
+  - 有空白区域能让每个条目与数据至少留 `0.03 in` 时，放在框内，不加边框。
+  - 3 条及以下优先放在框内，细则见下一条。
+  - 4 条及以上时不为放 legend 而压缩数据区域，框内放不下就放到框外。
+- **3 条及以下**：
+  - 与数据至少留 `0.09 in`。
+  - 横排成一行时水平居中；竖排成一列时与坐标框顶边对齐，角落空着就靠角，两侧有数据时也可放在中间。不出现上二下一的排法。
+  - 数据铺满坐标框时，略微放大 y 轴范围腾出空间：最多放大 30%，并对齐到下一个刻度。
+  - 标签特别长、框内放不下或放进去显得拥挤时，仍放到框外。
+- **框外**：白底圆角黑色 `0.6 pt` 边框。
+  - 有序参数扫描和竖版坐标框放右侧；条目较少的类别 legend 放上侧；上方已有内容或标签很长时放下侧。
+  - 上/下侧 legend 外框与坐标框等宽，条目按等宽网格逐行排列。
+  - 右侧 legend 保持自然高度，顶边与坐标框对齐；超出坐标框高度时才分为多列。
 
 ### 直方图
 
@@ -216,7 +225,7 @@
 
 ### Legend 放置
 
-legend 放在框内还是框外，由坐标框内的空白决定，不看条目数；3 条及以下优先放在框内，但以美观为准。外置时使用圆角边框：上/下侧与坐标框等宽，右侧顶边与坐标框对齐。
+以下 6 个例子均由 Skill 按上文 Legend 规则自动放置，依次展示框内、框内加顶部留白，以及框外上侧、下侧和右侧。
 
 <table width="100%">
   <tr>
@@ -392,12 +401,21 @@ See `references/scientific-plotting.md` for complete Matplotlib parameters and h
 
 ### Legends
 
-- These rules are the preferred default, not fixed requirements: place the legend by the rules first, then adjust it by how the rendered figure looks, for example another side, inside instead of outside, or another position.
-- Decide inside vs outside from the empty space in the axes box, not from the number of entries; with four or more entries, never compress the data area to make room for a legend.
-- If an empty region holds the legend with at least `0.03 in` between every entry and the data, place it inside without a frame.
-- Legends with three or fewer entries prefer the inside, at least `0.09 in` from the data: one horizontally centered row, or one column aligned to the top of the axes box (in a corner when it is free, or between data in the middle), never two entries over one. When the data fill the box, the y range grows slightly to make room (at most 30%, snapped to the next tick). This is a preference, not a requirement; appearance comes first, so very long labels, or a legend that would not fit or would look crowded inside, still go outside.
-- Otherwise place it outside in a white, rounded, black `0.6 pt` frame: on the right for ordered parameter sweeps and portrait axes, on top for compact categorical legends, and below when the top is busy or the labels are long.
-- Top and bottom legend frames span exactly the axes-box width, with entries on an equal-width grid read row by row; a right legend keeps its natural height with its top edge flush with the axes box, and splits into columns only when it would exceed the axes-box height.
+These rules are the preferred default, not fixed requirements: place the legend by the rules first, then adjust it by how the rendered figure looks, for example by moving it to another side, inside instead of outside, or to another position.
+
+- **Inside or outside**: decided by the empty space in the axes box, not by the number of entries.
+  - If an empty region keeps at least `0.03 in` between every entry and the data, place the legend inside without a frame.
+  - Legends with three or fewer entries prefer the inside; see the next item.
+  - With four or more entries, never compress the data area to make room; if the legend does not fit inside, place it outside.
+- **Three or fewer entries**:
+  - Keep at least `0.09 in` from the data.
+  - Use one horizontally centered row, or one column aligned to the top of the axes box: in a corner when the corner is free, or in the middle when data lie on both sides. Never two entries over one.
+  - When the data fill the box, extend the y range slightly to make room, by at most 30% and snapped to the next tick.
+  - Very long labels, or a legend that does not fit or looks crowded inside, still go outside.
+- **Outside**: a white, rounded, black `0.6 pt` frame.
+  - Right for ordered parameter sweeps and portrait axes; top for compact categorical legends; bottom when the top is busy or the labels are long.
+  - Top and bottom frames span exactly the axes-box width, with entries on an equal-width grid read row by row.
+  - A right legend keeps its natural height with its top edge flush with the axes box, and splits into columns only when it would exceed the axes-box height.
 
 ### Histograms
 
@@ -501,7 +519,7 @@ See `references/scientific-plotting.md` for complete Matplotlib parameters and h
 
 ### Legend Placement
 
-Whether a legend goes inside or outside depends on the empty space in the axes box, not on the number of entries; legends with three or fewer entries prefer the inside, with appearance as the final judge. Outside legends use a rounded frame: top and bottom frames span the axes-box width, and a right frame is aligned with the axes-box top.
+The six examples below were all placed automatically by the Skill using the legend rules above: inside, inside with top headroom, and outside on the top, bottom, and right.
 
 <table width="100%">
   <tr>
