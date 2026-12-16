@@ -113,6 +113,9 @@ LEGEND_INSIDE_CLEARANCE_IN = 0.03      # free margin around every inside entry
 LEGEND_INSIDE_CLEARANCE_CAP_IN = 0.20  # more room no longer improves a slot
 LEGEND_INSIDE_MAX_COLUMNS = 3
 LEGEND_INSIDE_MAX_AREA_FRAC = 0.40     # of the axes-box area
+LEGEND_FEW_MAX_ENTRIES = 3             # legends this short prefer the inside of the axes box
+LEGEND_FEW_CLEARANCE_IN = 0.09         # free margin around every few-entry legend entry
+LEGEND_FEW_MAX_HEADROOM = 0.30         # largest y-limit extension, as a fraction of the y span
 LEGEND_OUTSIDE_GAP_RIGHT_IN = 0.06
 LEGEND_OUTSIDE_GAP_TOP_BOTTOM_IN = 0.08
 LEGEND_FRAME_PAD_EM = 0.5
@@ -765,16 +768,32 @@ def apply_matplotlib_legend(
     *,
     side: str | None = None,
     ordered: bool = False,
-    clearance: float = LEGEND_INSIDE_CLEARANCE_IN,
+    clearance: float | None = None,
+    headroom: bool = True,
     **kwargs,
 ):
     """Place a Tao Style legend by available space, not by entry count.
 
     outside=None (default): look for an empty region inside the axes box that
     holds the whole legend with ``clearance`` inches between every entry and
-    the data. If one exists, draw a frameless inside legend there; otherwise
-    draw an outside legend. Axis limits and the axes box are never changed to
-    make room.
+    the data (default 0.03 in). If one exists, draw a frameless inside legend
+    there; otherwise draw an outside legend. Axis limits and the axes box are
+    never changed to make room for legends with more than three entries.
+
+    Legends with at most three entries prefer the inside, 0.09 in from the data
+    by default, as one horizontally centered row or one column aligned to the
+    top of the axes box (in a corner when free, otherwise centered in the free
+    stretch along the top edge), never a partial grid such as two entries over
+    one. If no
+    such slot is free and ``headroom`` is true, the y limits grow by the
+    smallest amount (at most 30% of the y span, snapped outward to the next
+    tick) that frees one: at the top, or at the bottom for a centered row when
+    that is clearly smaller and the lower limit is not a linear zero. Shared y
+    axes and scales other than linear/log are never extended. Only when that
+    fails, typically with very long labels, does the legend go outside. This is
+    a preference, not a rule: if the inside result looks worse, pass
+    ``outside=True``. Pass ``headroom=False`` to keep limits that carry
+    meaning, such as a 0–1 probability range.
 
     Outside legends get a rounded black 0.6 pt frame. Top/bottom frames span
     exactly the axes-box width with entries on an equal-width grid read row by
@@ -795,11 +814,13 @@ def apply_matplotlib_legend(
 
     if side is not None and side not in LEGEND_SIDES:
         raise ValueError(f"side must be one of {LEGEND_SIDES}, got {side!r}")
+    _restore_legend_headroom(ax)
     ax._tao_style_legend_request = {
         "outside": outside,
         "side": side,
         "ordered": ordered,
         "clearance": clearance,
+        "headroom": headroom,
         "kwargs": dict(kwargs),
     }
     _clear_tao_legend(ax)
@@ -813,15 +834,21 @@ def apply_matplotlib_legend(
             legend = ax.legend(handles, labels, **{"frameon": False, **kwargs})
             ax._tao_style_legend_artists = [legend]
             return legend
-        slot = _find_inside_legend_slot(fig, ax, handles, labels, clearance, kwargs)
+        if len(labels) <= LEGEND_FEW_MAX_ENTRIES:
+            few_clearance = LEGEND_FEW_CLEARANCE_IN if clearance is None else clearance
+            slot = _few_entry_legend_slot(fig, ax, handles, labels, few_clearance, headroom, kwargs)
+        else:
+            inside_clearance = LEGEND_INSIDE_CLEARANCE_IN if clearance is None else clearance
+            slot = _find_inside_legend_slot(fig, ax, handles, labels, inside_clearance, kwargs)
         if slot is not None:
-            ncol, x_frac, y_frac = slot
+            ncol, x_frac, y_frac, *extra = slot
             legend = ax.legend(
                 handles,
                 labels,
                 **{
                     "frameon": False,
                     **kwargs,
+                    **(extra[0] if extra else {}),
                     "ncol": ncol,
                     "loc": "lower left",
                     "bbox_to_anchor": (x_frac, y_frac),
@@ -858,6 +885,7 @@ def _refresh_tao_legend(ax) -> None:
         side=request["side"],
         ordered=request["ordered"],
         clearance=request["clearance"],
+        headroom=request.get("headroom", True),
         **request["kwargs"],
     )
 
@@ -1051,6 +1079,209 @@ def _find_inside_legend_slot(fig, ax, handles, labels, clearance, kwargs):
     return ncol, x / width, y / height
 
 
+# Small preference among few-entry layouts when slots are otherwise equal.
+_FEW_LAYOUT_PENALTY = {"top-column": 0.0, "top-row": 0.02, "bottom-row": 0.10}
+
+
+def _few_entry_legend_slot(fig, ax, handles, labels, clearance, headroom, kwargs):
+    """Inside slot for a legend with at most three entries.
+
+    Returns (ncol, x_frac, y_frac, extra_legend_kwargs) or None.
+
+    Allowed layouts: one column top-aligned anywhere along the top edge
+    (a corner when free, between data elsewhere), or one horizontally centered
+    row at the top or bottom edge; never a partial grid. At the current limits
+    the roomiest slot wins, then the one nearest an axes corner. Otherwise,
+    with ``headroom``, the y limits grow by the smallest amount that frees a
+    slot, and a centered row wins over a column there.
+    """
+
+    kwargs = {k: v for k, v in kwargs.items() if k not in ("ncol", "loc", "bbox_to_anchor")}
+    n = len(labels)
+    column = _inside_legend_geometry(fig, ax, handles, labels, 1, kwargs)
+    row = column if n == 1 else _inside_legend_geometry(fig, ax, handles, labels, n, kwargs)
+    inset = 0.5 * _legend_em_px(fig)  # Matplotlib's default borderaxespad
+    row_kwargs = {}
+    if n > 1 and "columnspacing" not in kwargs:
+        box_width = ax.get_window_extent(_legend_renderer(fig)).width
+        if row[0] > box_width - 2 * inset:  # tighten the row to the outside-grid gap
+            row_kwargs = {"columnspacing": LEGEND_GRID_CELL_GAP_EM}
+            row = _inside_legend_geometry(fig, ax, handles, labels, n, {**kwargs, **row_kwargs})
+    minimum = clearance * fig.dpi
+    cap = max(LEGEND_INSIDE_CLEARANCE_CAP_IN * fig.dpi, minimum)
+
+    def layouts(width, height):
+        """(kind, ncol, x, y, entries, extra_kwargs) candidates in px."""
+        import numpy as np
+
+        out = []
+        cw, ch, centries = column
+        if cw <= width - 2 * inset and ch <= height - 2 * inset:
+            top = height - inset - ch
+            for x in np.linspace(inset, width - inset - cw, 51):  # top-aligned, sliding
+                out.append(("top-column", 1, float(x), top, centries, {}))
+        rw, rh, rentries = row
+        if rw <= width - 2 * inset and rh <= height - 2 * inset:
+            x = (width - rw) / 2.0
+            out.append(("top-row", n, x, height - inset - rh, rentries, row_kwargs))
+            out.append(("bottom-row", n, x, inset, rentries, row_kwargs))
+        return out
+
+    def free(kinds):
+        """{kind: (score, ncol, x_frac, y_frac, extra_kwargs)}, best slot per kind."""
+        mask = _legend_data_mask(fig, ax)
+        height, width = mask.shape
+        if width < 2 or height < 2:
+            return {}
+        table = _integral_image(mask)
+        found = {}
+        track = []  # (x, y, room) of every column position, left to right
+        for kind, ncol, x, y, entries, extra in layouts(width, height):
+            if kind not in kinds:
+                continue
+            room = _entry_clearance(table, x, y, entries, cap)
+            if kind == "top-column":
+                track.append((x, y, room))
+            if room < minimum:
+                continue
+            w = column[0] if kind == "top-column" else row[0]
+            corner = min(x - inset, width - inset - w - x) / width
+            score = -min(room, cap) / cap + corner + _FEW_LAYOUT_PENALTY[kind]
+            if kind not in found or score < found[kind][0]:
+                found[kind] = (score, ncol, x / width, y / height, extra)
+        if "top-column" in found:
+            # Away from a corner, center the column in the free stretch it sits in.
+            score, ncol, x_frac, y_frac, extra = found["top-column"]
+            best = min(range(len(track)), key=lambda i: abs(track[i][0] / width - x_frac))
+            if 0 < best < len(track) - 1:
+                floor = max(minimum, track[best][2] - 1.0)
+                lo = hi = best
+                while lo > 0 and track[lo - 1][2] >= floor:
+                    lo -= 1
+                while hi < len(track) - 1 and track[hi + 1][2] >= floor:
+                    hi += 1
+                if lo > 0 and hi < len(track) - 1:  # a stretch reaching a corner keeps the corner pull
+                    mid = (lo + hi) // 2
+                    found["top-column"] = (score, ncol, track[mid][0] / width, y_frac, extra)
+        return found
+
+    found = free(_FEW_LAYOUT_PENALTY)
+    if found:
+        kind = min(found, key=lambda k: found[k][0])
+        return found[kind][1:]
+    if not headroom:
+        return None
+    scale = ax.get_yscale()
+    if scale not in ("linear", "log") or len(ax.get_shared_y_axes().get_siblings(ax)) > 1:
+        return None
+
+    log = scale == "log"
+    original = tuple(ax.get_ylim())
+    autoscale = ax.get_autoscaley_on()
+    if log and min(original) <= 0:
+        return None
+    lo, hi = (math.log10(v) if log else float(v) for v in original)  # screen bottom, top
+    span = hi - lo
+    if not (math.isfinite(span) and span):
+        return None
+
+    def to_data(v):
+        return 10.0 ** v if log else v
+
+    def extend(side, frac):
+        return (lo, hi + frac * span) if side == "top" else (lo - frac * span, hi)
+
+    def fits(side, frac, names):
+        a, b = extend(side, frac)
+        ax.set_ylim(to_data(a), to_data(b))
+        return bool(free(names))
+
+    options = [("top", ("top-row", "top-column"))]
+    if log or original[0] != 0:  # keep a linear zero baseline
+        options.append(("bottom", ("bottom-row",)))
+    best = None
+    for side, names in options:
+        if not fits(side, LEGEND_FEW_MAX_HEADROOM, names):
+            continue
+        low, high = 0.0, LEGEND_FEW_MAX_HEADROOM
+        for _ in range(7):
+            mid = 0.5 * (low + high)
+            if fits(side, mid, names):
+                high = mid
+            else:
+                low = mid
+        if best is None or high < best[1] - 0.02:  # the top unless the bottom needs clearly less
+            best = (side, high, names)
+    if best is None:
+        ax.set_ylim(original)
+        ax.set_autoscaley_on(autoscale)
+        return None
+
+    side, frac, names = best
+    a, b = extend(side, frac)
+    ax.set_ylim(to_data(a), to_data(b))
+    if side == "top":
+        b = _snap_axis_limit(ax, b, b - a, log)
+    else:
+        a = _snap_axis_limit(ax, a, a - b, log)
+    ax.set_ylim(to_data(a), to_data(b))
+    found = free(names)
+    if not found:  # snapping only adds room, but stay safe
+        a, b = extend(side, frac)
+        ax.set_ylim(to_data(a), to_data(b))
+        found = free(names)
+    ax._tao_style_legend_headroom = (original, tuple(ax.get_ylim()), autoscale)
+    kind = next(k for k in names if k in found)  # a centered row first
+    return found[kind][1:]
+
+
+def _snap_axis_limit(ax, value, direction, log):
+    """Move a y limit (data or log10 units) outward to the nearest minor or major tick."""
+
+    import numpy as np
+
+    scale = max(1.0, abs(value))
+    if log:
+        ticks = []
+        for locator in (ax.yaxis.get_major_locator(), ax.yaxis.get_minor_locator()):
+            try:
+                values = locator.tick_values(10.0 ** (value - 1), 10.0 ** (value + 1))
+            except Exception:
+                continue
+            ticks.extend(math.log10(v) for v in values if v > 0)
+    else:
+        step = None
+        for locator in (ax.yaxis.get_minor_locator(), ax.yaxis.get_major_locator()):
+            try:
+                locs = np.sort(np.asarray(locator(), dtype=float))
+            except Exception:
+                continue
+            if locs.size >= 2:
+                step = float(np.min(np.diff(locs)))
+                break
+        if not step:
+            return value
+        ticks = [round(math.floor(value / step) * step, 12), round(math.ceil(value / step) * step, 12)]
+    outward = [t for t in ticks if (t - value) * direction >= -1e-9 * scale]
+    if not outward:
+        return value
+    return min(outward, key=lambda t: abs(t - value))
+
+
+def _restore_legend_headroom(ax) -> None:
+    """Undo a y-limit extension made for a short legend, unless limits changed since."""
+
+    state = getattr(ax, "_tao_style_legend_headroom", None)
+    if state is None:
+        return
+    ax._tao_style_legend_headroom = None
+    original, extended, autoscale = state
+    current = ax.get_ylim()
+    if all(math.isclose(c, e, rel_tol=1e-9, abs_tol=1e-12) for c, e in zip(current, extended)):
+        ax.set_ylim(original)
+        ax.set_autoscaley_on(autoscale)
+
+
 def _legend_entry_sizes(fig, ax, handles, labels):
     """Widths of single frameless entries and the tallest row height, in px."""
 
@@ -1147,6 +1378,8 @@ def _grid_legend_layout(widths, axes_width, em):
         if widest + LEGEND_GRID_CELL_GAP_EM * em <= cell:
             ncol = candidate
             break
+    if n <= LEGEND_FEW_MAX_ENTRIES and ncol < n:
+        ncol = 1  # a short legend is one full row or one column, never two over one
     rows = math.ceil(n / ncol)
     return math.ceil(n / rows), rows
 
@@ -2054,7 +2287,9 @@ def main() -> None:
                         "inside": matplotlib_legend_kwargs(False),
                         "outside": matplotlib_legend_kwargs(True),
                         "placement": "apply_matplotlib_legend: inside when empty space fits, "
-                                     "else outside right/top/bottom with an axes-aligned rounded frame",
+                                     "else outside right/top/bottom with an axes-aligned rounded frame; "
+                                     "<=3 entries prefer inside (0.09 in, centered row or top-aligned column, "
+                                     "y headroom up to 30% when needed)",
                     },
                     "gradients": GRADIENT_COLORMAPS,
                     "palettes": CATEGORICAL_PALETTES,

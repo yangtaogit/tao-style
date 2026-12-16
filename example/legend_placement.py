@@ -4,7 +4,10 @@
 apply_matplotlib_legend() puts a frameless legend inside when an empty region
 keeps at least 0.03 in around every entry; otherwise it goes outside in a
 rounded frame: top/bottom frames span the axes-box width, a right frame keeps
-its natural height with its top edge flush with the axes box.
+its natural height with its top edge flush with the axes box. Legends with at
+most three entries prefer the inside, 0.09 in from the data, as one centered
+row or one top-aligned column, adding a little y headroom when the data fill
+the box; very long labels still go outside.
 
 Writes one SVG per case: legend_<case>.svg.
 """
@@ -105,8 +108,8 @@ def outside_bottom(ax):
     return False
 
 
-def outside_top_dense(ax):
-    """Only three curves, but they fill the whole box: the legend goes outside."""
+def inside_headroom(ax):
+    """Three curves fill the box: a short legend stays inside, with headroom added."""
 
     rng = np.random.default_rng(3)
     x = np.linspace(0, 10, 500)
@@ -132,8 +135,8 @@ CASES = [
     # name, aspect, draw function, expected placement
     ("inside_sweep", "3:2", inside_sweep, "inside"),
     ("inside_long_labels", "3:2", inside_long_labels, "inside"),
+    ("inside_headroom", "3:2", inside_headroom, "inside"),
     ("outside_top", "3:2", outside_top, "top"),
-    ("outside_top_dense", "3:2", outside_top_dense, "top"),
     ("outside_bottom", "3:2", outside_bottom, "bottom"),
     ("outside_right", "2:3", outside_right, "right"),
 ]

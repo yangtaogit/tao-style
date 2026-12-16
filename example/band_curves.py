@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from apply_tao_style import (  # noqa: E402
+    apply_matplotlib_legend,
     axes_box_size,
     matplotlib_rcparams,
     save_adaptive_figure,
@@ -43,11 +44,12 @@ def main() -> None:
         ax.fill_between(x, yi - err, yi + err, color=color, alpha=0.16, linewidth=0)
         ax.plot(x, yi, color=color, linewidth=1.0, linestyle=ls, label=label)
 
+    ax.set_xlim(0, 8)
     ax.set_xlabel("Time [s]")
-    ax.set_ylabel("Response")
-    ax.legend(fontsize=8, frameon=False)
+    ax.set_ylabel("Response [a.u.]")
 
     set_fixed_axes_box(fig, ax)
+    apply_matplotlib_legend(ax)
     output = Path(__file__).with_suffix(".svg")
     save_adaptive_figure(fig, output)
     plt.close(fig)

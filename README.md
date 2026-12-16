@@ -107,8 +107,9 @@
 
 ### Legend
 
-- 按坐标框内的空白决定 legend 放在框内还是框外，不按条目数；不为放 legend 而压缩数据区域。
+- 按坐标框内的空白决定 legend 放在框内还是框外，不按条目数；4 条及以上时不为放 legend 而压缩数据区域。
 - 框内有足够空白（每个条目与数据至少留 `0.03 in`）时放在框内，不加边框。
+- 3 条及以下的 legend 优先放在框内，与数据至少留 `0.09 in`：横排成一行并水平居中，或竖排成一列并与坐标框顶边对齐（角落空着时靠角，两侧有数据时可放在中间），不出现上二下一的排法；数据铺满坐标框时，略微放大 y 轴范围腾出空间（最多 30%，并对齐到下一个刻度）。这只是优先方案，最终以美观为准：标签特别长、框内放不下或放进去显得拥挤时，仍然放到框外。
 - 放不下时置于框外，白底圆角黑色 `0.6 pt` 边框：有序参数扫描和竖版坐标框放右侧，条目较少的类别 legend 放上侧；上方已有内容或标签很长时放下侧。
 - 上/下侧 legend 外框与坐标框等宽，条目按等宽网格逐行排列；右侧 legend 保持自然高度、顶边与坐标框对齐，超出坐标框高度时才分为多列。
 
@@ -214,7 +215,7 @@
 
 ### Legend 放置
 
-legend 放在框内还是框外，由坐标框内的空白决定，不看条目数。外置时使用圆角边框：上/下侧与坐标框等宽，右侧顶边与坐标框对齐。
+legend 放在框内还是框外，由坐标框内的空白决定，不看条目数；3 条及以下优先放在框内，但以美观为准。外置时使用圆角边框：上/下侧与坐标框等宽，右侧顶边与坐标框对齐。
 
 <table width="100%">
   <tr>
@@ -226,12 +227,12 @@ legend 放在框内还是框外，由坐标框内的空白决定，不看条目�
     <td><img src="example/legend_inside_long_labels.svg" alt="Long-label legend inside" height="220"></td>
   </tr>
   <tr>
-    <td width="50%">外置上侧：曲线铺满坐标框</td>
-    <td>外置上侧：仅 3 条曲线但铺满坐标框</td>
+    <td width="50%">框内：3 条曲线铺满坐标框，顶部略加留白，一行居中</td>
+    <td>外置上侧：6 条曲线铺满坐标框</td>
   </tr>
   <tr>
+    <td><img src="example/legend_inside_headroom.svg" alt="Three-entry legend inside with headroom" height="223"></td>
     <td><img src="example/legend_outside_top.svg" alt="Legend outside top" height="261"></td>
-    <td><img src="example/legend_outside_top_dense.svg" alt="Three-entry legend outside top" height="246"></td>
   </tr>
   <tr>
     <td width="50%">外置下侧：上方已有第二横轴</td>
@@ -390,8 +391,9 @@ See `references/scientific-plotting.md` for complete Matplotlib parameters and h
 
 ### Legends
 
-- Decide inside vs outside from the empty space in the axes box, not from the number of entries; never compress the data area to make room for a legend.
+- Decide inside vs outside from the empty space in the axes box, not from the number of entries; with four or more entries, never compress the data area to make room for a legend.
 - If an empty region holds the legend with at least `0.03 in` between every entry and the data, place it inside without a frame.
+- Legends with three or fewer entries prefer the inside, at least `0.09 in` from the data: one horizontally centered row, or one column aligned to the top of the axes box (in a corner when it is free, or between data in the middle), never two entries over one. When the data fill the box, the y range grows slightly to make room (at most 30%, snapped to the next tick). This is a preference, not a requirement; appearance comes first, so very long labels, or a legend that would not fit or would look crowded inside, still go outside.
 - Otherwise place it outside in a white, rounded, black `0.6 pt` frame: on the right for ordered parameter sweeps and portrait axes, on top for compact categorical legends, and below when the top is busy or the labels are long.
 - Top and bottom legend frames span exactly the axes-box width, with entries on an equal-width grid read row by row; a right legend keeps its natural height with its top edge flush with the axes box, and splits into columns only when it would exceed the axes-box height.
 
@@ -497,7 +499,7 @@ See `references/scientific-plotting.md` for complete Matplotlib parameters and h
 
 ### Legend Placement
 
-Whether a legend goes inside or outside depends on the empty space in the axes box, not on the number of entries. Outside legends use a rounded frame: top and bottom frames span the axes-box width, and a right frame is aligned with the axes-box top.
+Whether a legend goes inside or outside depends on the empty space in the axes box, not on the number of entries; legends with three or fewer entries prefer the inside, with appearance as the final judge. Outside legends use a rounded frame: top and bottom frames span the axes-box width, and a right frame is aligned with the axes-box top.
 
 <table width="100%">
   <tr>
@@ -509,12 +511,12 @@ Whether a legend goes inside or outside depends on the empty space in the axes b
     <td><img src="example/legend_inside_long_labels.svg" alt="Long-label legend inside" height="220"></td>
   </tr>
   <tr>
-    <td width="50%">Outside top: curves fill the axes box</td>
-    <td>Outside top: only three curves, but they fill the box</td>
+    <td width="50%">Inside: three curves fill the box; slight top headroom, one centered row</td>
+    <td>Outside top: six curves fill the axes box</td>
   </tr>
   <tr>
+    <td><img src="example/legend_inside_headroom.svg" alt="Three-entry legend inside with headroom" height="223"></td>
     <td><img src="example/legend_outside_top.svg" alt="Legend outside top" height="261"></td>
-    <td><img src="example/legend_outside_top_dense.svg" alt="Three-entry legend outside top" height="246"></td>
   </tr>
   <tr>
     <td width="50%">Outside bottom: a secondary axis occupies the top</td>

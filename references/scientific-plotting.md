@@ -160,9 +160,15 @@ Keep colorbars outside the right side of the axes with a vertical layout and bla
 
 ## Legend
 
-Decide inside vs outside from the empty space in the axes box, not from the number of entries. Never widen axis limits, shrink the axes box, or move data only to make room for a legend.
+Decide inside vs outside from the empty space in the axes box, not from the number of entries. For legends with four or more entries, never widen axis limits, shrink the axes box, or move data only to make room for a legend. Legends with at most three entries follow the short-legend rule below.
 
-- Inside: if an empty region of the axes box holds the whole legend, place it there without a border. Every visible entry (handle plus text) keeps at least `0.03 in` from any data: lines, markers, fills, error bars, images and annotations. Use 1–3 columns, keep the legend box within 40% of the axes-box area, and prefer the roomiest slot, then the slot nearest an axes corner, then fewer columns. This applies to any entry count: a legend with many entries may sit inside a large empty corner, while even two or three curves that fill the box need an outside legend.
+- Inside: if an empty region of the axes box holds the whole legend, place it there without a border. Every visible entry (handle plus text) keeps at least `0.03 in` from any data: lines, markers, fills, error bars, images and annotations. Use 1–3 columns, keep the legend box within 40% of the axes-box area, and prefer the roomiest slot, then the slot nearest an axes corner, then fewer columns. This applies to any entry count of four or more: a legend with many entries may sit inside a large empty corner.
+- Short legends (at most three entries) prefer the inside, because an outside frame is usually heavier than the legend itself. This is a preference, not a requirement: appearance comes first.
+  - Keep at least `0.09 in` between every entry and the data.
+  - Use one of two layouts: one row centered horizontally, or one column top-aligned with the axes box. The column may sit anywhere along the top edge: in a corner when it is free, otherwise in the free stretch between data, centered there (for example in the middle when data rise on both sides). Never a partial grid such as two entries over one. If one row is too wide with Matplotlib's `2 em` column spacing, try `1 em` before giving up the row.
+  - If no such slot is free, add headroom: extend the y limits by the smallest amount that frees a slot, at most 30% of the y span, then snap the new limit outward to the next minor or major tick so the box edge sits on a tick. Extend the top; extend the bottom for a centered row only when that needs clearly less and the lower limit is not a linear zero baseline. In the headroom case prefer the centered row, which needs the least room. Linear and log axes only; never extend shared y axes.
+  - Keep limits that carry meaning, such as a 0–1 probability or a fixed comparison range, with `headroom=False`.
+  - Go outside, as one row or one column, when no slot fits within the 30% cap, typically because the labels are very long. Also go outside (`outside=True`) when the inside result would look worse than an outside legend: for example, long labels that form a wide block over the data, or a headroom band that leaves the plot top-heavy. Check the rendered figure and judge by appearance.
 - Outside: when no such region exists, place the legend outside the axes box in a white frame with rounded corners (Matplotlib's default legend radius, `0.2 em`) and the axis-box stroke: black, `0.6 pt`.
 - Outside side:
   - Right: ordered parameter sweeps and portrait axes, unless the right legend would be wider than 80% of the axes width. Also categorical legends that need three or more rows across the axes width but stay within 50% of the axes width on the right.
@@ -257,6 +263,7 @@ For legends, use the helper when available. Call it after the data, limits and l
 from scripts.apply_tao_style import apply_matplotlib_legend
 
 apply_matplotlib_legend(ax)                # inside if empty space fits, else outside
+apply_matplotlib_legend(ax, headroom=False) # short legend: keep the y limits as set
 apply_matplotlib_legend(ax, ordered=True)  # parameter sweep: outside prefers the right
 apply_matplotlib_legend(ax, side="bottom") # force an outside side
 apply_matplotlib_legend(ax, outside=False, loc="upper right")  # explicit inside position
