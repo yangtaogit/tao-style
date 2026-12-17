@@ -180,6 +180,7 @@ Decide inside vs outside from the empty space in the axes box, not from the numb
 - Outside frame alignment:
   - Top and bottom frames span exactly the axes-box width. Entries sit on an equal-width grid read left to right by row, with as many columns as fit and balanced rows. Keep `0.08 in` from the x title or the top-axis labels.
   - A right frame keeps its natural height with its top edge flush with the axes-box top, `0.06 in` right of the axes box or its right-side labels. Use one column read top to bottom; split into evenly filled columns only when the natural height would exceed the axes-box height.
+- Legend title: inside and outside alike. In an outside frame it sits centred on its own row above the entries, in the legend font size, and the frame widens to fit it.
 - Multi-panel figures: the helper decides per axes; for one shared legend across panels, choose its position manually with the same frame rules.
 
 ## Axes Box Size and Aspect Ratio
@@ -269,7 +270,11 @@ apply_matplotlib_legend(ax, headroom=False) # short legend: keep the y limits as
 apply_matplotlib_legend(ax, ordered=True)  # parameter sweep: outside prefers the right
 apply_matplotlib_legend(ax, side="bottom") # force an outside side
 apply_matplotlib_legend(ax, outside=False, loc="upper right")  # explicit inside position
+apply_matplotlib_legend(ax, title="Segment")                    # titled legend, inside or outside
+apply_matplotlib_legend(ax, handles=[Patch(color=c, label="Compton")])  # proxy entries, as in ax.legend
 ```
+
+`handles` and `labels` choose the entries as in `ax.legend` and `title` / `title_fontsize` add a title, for inside and outside legends; other keyword arguments apply to inside legends only (outside legends warn and ignore them).
 
 For base-10 log axes, use the helper formatter when available:
 

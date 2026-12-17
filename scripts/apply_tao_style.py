@@ -749,13 +749,18 @@ def apply_matplotlib_grid(ax, enabled: bool = True):
 class OutsideLegend:
     """Artists of an axes-aligned outside legend: one frame plus column legends."""
 
-    def __init__(self, side: str, frame, legends: list):
+    def __init__(self, side: str, frame, legends: list, title=None):
         self.side = side
         self.frame = frame
         self.legends = legends
+        self.title = title
+
+    @property
+    def artists(self) -> list:
+        return [self.frame, *self.legends, *([self.title] if self.title is not None else [])]
 
     def remove(self) -> None:
-        for artist in (self.frame, *self.legends):
+        for artist in self.artists:
             try:
                 artist.remove()
             except (ValueError, NotImplementedError):
@@ -804,9 +809,12 @@ def apply_matplotlib_legend(
     and long labels go below instead of widening the canvas.
 
     outside=False keeps the legend inside (best empty slot, else loc="best");
-    outside=True skips the inside search. Extra keyword arguments go to the
-    inside ``ax.legend`` call; passing ``loc`` places an inside legend there
-    directly. Call after data, limits and labels are final; the legend is
+    outside=True skips the inside search. ``handles`` and ``labels`` select the
+    entries as in ``ax.legend`` (e.g. proxy artists) for inside and outside
+    legends alike, and ``title`` / ``title_fontsize`` give either kind a title
+    (centred above the entries inside an outside frame). Other keyword
+    arguments go to the inside ``ax.legend`` call only; passing ``loc`` places
+    an inside legend there directly. Call after data, limits and labels are final; the legend is
     re-laid out automatically when set_fixed_axes_box() later resizes the axes.
 
     Returns the inside ``Legend``, an ``OutsideLegend``, or None without labels.
@@ -824,7 +832,7 @@ def apply_matplotlib_legend(
         "kwargs": dict(kwargs),
     }
     _clear_tao_legend(ax)
-    handles, labels = ax.get_legend_handles_labels()
+    handles, labels = _legend_entries(ax, kwargs.pop("handles", None), kwargs.pop("labels", None))
     if not labels:
         return None
 
@@ -862,15 +870,32 @@ def apply_matplotlib_legend(
             ax._tao_style_legend_artists = [legend]
             return legend
 
+    title = kwargs.pop("title", None)
+    title_fontsize = kwargs.pop("title_fontsize", None)
     if kwargs:
         warnings.warn(
-            "apply_matplotlib_legend: keyword arguments apply to inside legends only "
-            f"and were ignored for the outside legend: {sorted(kwargs)}",
+            "apply_matplotlib_legend: keyword arguments other than handles, labels, title and "
+            f"title_fontsize apply to inside legends only and were ignored for the outside legend: "
+            f"{sorted(kwargs)}",
             stacklevel=2,
         )
-    result = _draw_outside_legend(fig, ax, handles, labels, side=side, ordered=ordered)
-    ax._tao_style_legend_artists = [result.frame, *result.legends]
+    result = _draw_outside_legend(fig, ax, handles, labels, side=side, ordered=ordered,
+                                  title=title, title_fontsize=title_fontsize)
+    ax._tao_style_legend_artists = result.artists
     return result
+
+
+def _legend_entries(ax, handles=None, labels=None):
+    """Legend handles and labels as ``ax.legend`` would pick them: explicit
+    handles (labels from the handles unless given), explicit labels for the
+    axes' artists in drawing order, or the labelled artists of the axes."""
+
+    if handles is None and labels is None:
+        return ax.get_legend_handles_labels()
+    from matplotlib.legend import _parse_legend_args
+
+    parsed = _parse_legend_args([ax], handles=handles, labels=labels)
+    return list(parsed[0]), list(parsed[1])
 
 
 def _refresh_tao_legend(ax) -> None:
@@ -1413,7 +1438,8 @@ def _choose_outside_side(box, widths, right_width, ordered, top_busy, blocked, e
     return "top"
 
 
-def _draw_outside_legend(fig, ax, handles, labels, *, side=None, ordered=False) -> OutsideLegend:
+def _draw_outside_legend(fig, ax, handles, labels, *, side=None, ordered=False, title=None,
+                         title_fontsize=None) -> OutsideLegend:
     from matplotlib import rcParams
     from matplotlib.legend import Legend
     from matplotlib.patches import FancyBboxPatch
@@ -1427,6 +1453,16 @@ def _draw_outside_legend(fig, ax, handles, labels, *, side=None, ordered=False) 
     spacing_em = float(rcParams["legend.labelspacing"])
     spacing = spacing_em * em
     right_extent, top_extent, bottom_extent = _axes_outer_extents(fig, ax, renderer)
+
+    # Optional title: its own row, centred above the entries inside the frame.
+    # Measured with a temporary text, drawn once the frame is placed.
+    title_size = title_w = title_block = 0.0
+    if title:
+        title_size = title_fontsize or rcParams["legend.title_fontsize"] or rcParams["legend.fontsize"]
+        probe = ax.text(0, 0, str(title), transform=ax.transAxes, fontsize=title_size)
+        extent = probe.get_window_extent(renderer)
+        probe.remove()
+        title_w, title_block = extent.width, extent.height + spacing
 
     right_columns, right_rows = _right_legend_layout(n, row_h, box.height, em, spacing)
     right_widths = [max(widths[i] for i in column) for column in right_columns]
@@ -1464,20 +1500,21 @@ def _draw_outside_legend(fig, ax, handles, labels, *, side=None, ordered=False) 
         legends.append(legend)
 
     if side == "right":
-        frame_h = right_rows * row_h + (right_rows - 1) * spacing + 2 * pad
-        frame_w = right_width
+        frame_h = title_block + right_rows * row_h + (right_rows - 1) * spacing + 2 * pad
+        frame_w = max(right_width, title_w + 2 * pad)
         x0 = right_extent + LEGEND_OUTSIDE_GAP_RIGHT_IN * fig.dpi
         y0 = box.y1 - frame_h  # natural height, top edge flush with the axes box
         x = x0 + pad
         for column, column_width in zip(right_columns, right_widths):
-            add_column(column, x, box.y1 - pad)
+            add_column(column, x, box.y1 - pad - title_block)
             x += column_width + LEGEND_RIGHT_COLUMN_GAP_EM * em
     else:
         ncol, _ = _grid_legend_layout(widths, box.width, em)
         columns, rows = _row_major_columns(n, ncol)
         widest = max(max(widths[i] for i in column) for column in columns)
-        frame_w = max(box.width, ncol * (widest + LEGEND_GRID_CELL_GAP_EM * em) + 2 * pad)
-        frame_h = rows * row_h + (rows - 1) * spacing + 2 * pad
+        frame_w = max(box.width, ncol * (widest + LEGEND_GRID_CELL_GAP_EM * em) + 2 * pad,
+                      title_w + 2 * pad)
+        frame_h = title_block + rows * row_h + (rows - 1) * spacing + 2 * pad
         x0 = box.x0 + (box.width - frame_w) / 2.0
         if side == "top":
             y0 = top_extent + LEGEND_OUTSIDE_GAP_TOP_BOTTOM_IN * fig.dpi
@@ -1486,7 +1523,7 @@ def _draw_outside_legend(fig, ax, handles, labels, *, side=None, ordered=False) 
         cell = (frame_w - 2 * pad) / ncol
         offset = (cell - widest) / 2.0  # one offset for all cells keeps handles on a grid
         for c, column in enumerate(columns):
-            add_column(column, x0 + pad + c * cell + offset, y0 + frame_h - pad)
+            add_column(column, x0 + pad + c * cell + offset, y0 + frame_h - pad - title_block)
 
     # Rounded corners like Matplotlib's own legend frame. The patch lives in
     # axes coordinates, so express the radius in x units and let
@@ -1507,7 +1544,12 @@ def _draw_outside_legend(fig, ax, handles, labels, *, side=None, ordered=False) 
         zorder=4.9,
     )
     ax.add_patch(frame)
-    return OutsideLegend(side, frame, legends)
+    title_artist = None
+    if title:
+        title_artist = ax.text(fx(x0 + frame_w / 2.0), fy(y0 + frame_h - pad), str(title),
+                               transform=ax.transAxes, ha="center", va="top", fontsize=title_size,
+                               clip_on=False, zorder=5)
+    return OutsideLegend(side, frame, legends, title_artist)
 
 
 def base10_log_tick_label(value: float, _position=None) -> str:
