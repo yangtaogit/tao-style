@@ -7,9 +7,9 @@ import numpy as np
 from matplotlib.ticker import AutoMinorLocator
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 
-from scripts.apply_tao_style import (  # noqa: E402
+from apply_tao_style import (  # noqa: E402
     PALETTE,
     apply_matplotlib_legend,
     axes_box_size,

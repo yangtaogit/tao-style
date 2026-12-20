@@ -97,6 +97,8 @@ AXIS_COLOR = "#000000"
 AXIS_LINE_WIDTH = 0.6
 MAJOR_TICK_WIDTH = 0.6
 MINOR_TICK_WIDTH = 0.3
+MAJOR_TICK_LENGTH = 2.5
+MINOR_TICK_LENGTH = 1.5
 GRID_COLOR = "#9E9E9E"
 GRID_LINE_WIDTH = 0.2
 GRID_LINE_STYLE = ":"
@@ -136,6 +138,7 @@ HISTOGRAM_FILL_ALPHA = 0.28
 COLORBAR_WIDTH_IN = 0.08
 COLORBAR_PAD_IN = 0.12
 COLORBAR_3D_PAD_IN = 0.28
+AXIS_TITLE_3D_MIN_GAP_PT = 3.0  # least gap between a 3D axis title and its tick labels
 DEFAULT_ASPECT = "3:2"
 DEFAULT_AXES_HEIGHT_IN = 2.0
 DEFAULT_AXES_WIDTH_IN = 3.0
@@ -144,8 +147,16 @@ DEFAULT_CANVAS_BOTTOM_IN = 0.35
 DEFAULT_CANVAS_RIGHT_IN = 0.08
 DEFAULT_CANVAS_TOP_IN = 0.05
 DEFAULT_FIGURE_WIDTH_IN = DEFAULT_AXES_WIDTH_IN
-DEFAULT_PLOTLY_HEIGHT_PX = 400
-DEFAULT_PLOTLY_WIDTH_PX = 600
+PX_PER_INCH = 96.0  # Plotly sizes are CSS pixels
+# Default room (CSS px) around the fixed Plotly plot box for tick labels and
+# axis titles; the canvas grows with it so the box keeps its size.
+PLOTLY_MARGIN_PX = {"l": 64, "r": 16, "t": 16, "b": 48}
+# Extra room (CSS px) on the side of an outside Plotly legend.
+PLOTLY_OUTSIDE_LEGEND_ROOM_PX = {"right": 120, "top": 40, "bottom": 40}
+PLOTLY_FONT_FAMILY = (
+    '"Tao Helvetica", Helvetica, Arimo, "Noto Sans", "Nimbus Sans", '
+    'SimSun, "Songti SC", "Noto Serif CJK SC", sans-serif'
+)
 HISTOGRAM_Y_MODES = ("count", "probability_density")
 FIGURE_ASPECTS = {
     "1:1": 1.0,
@@ -400,8 +411,11 @@ def add_matplotlib_3d_colorbar(
     places the colorbar to its right in inch units with a larger default gap than 2D colorbars, and expands the canvas
     width if needed. Call it after the 3D content, style, view angle, and
     box aspect are final, because the label extent depends on all of them.
+    Axis titles that touch their tick labels are pushed outward first
+    (separate_matplotlib_3d_axis_titles), so the measured extent is final.
     """
 
+    separate_matplotlib_3d_axis_titles(ax)
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     tight = ax.get_tightbbox(renderer)
@@ -520,8 +534,12 @@ def save_adaptive_figure(fig, filename, *, pad_inches: float | None = None, **kw
     Use this after set_fixed_axes_box(). The axes box keeps its physical size,
     while the exported canvas is cropped around all visible content, including
     titles, tick labels, axis labels, legends, colorbars, and annotations.
+    3D axis titles that touch their own tick labels are pushed outward first
+    (separate_matplotlib_3d_axis_titles); 2D axes are unaffected.
     """
 
+    for each in fig.axes:
+        separate_matplotlib_3d_axis_titles(each)
     bbox_inches, resolved_pad = adaptive_bbox_inches(fig, pad_inches=pad_inches)
     # Axes3D tight-bbox collection can omit axis titles outside the axes
     # rectangle, notably after moving Z to the left. Include visible 3D text
@@ -593,25 +611,46 @@ def save_fixed_height_figure(fig, filename, *, pad_inches: float | None = None, 
     return fig.savefig(filename, **kwargs)
 
 
-def plotly_dimensions(
-    aspect: str = DEFAULT_ASPECT,
-    width: int | None = None,
-    height: int = DEFAULT_PLOTLY_HEIGHT_PX,
-) -> dict[str, int]:
-    """Return Plotly pixel dimensions for a width:height aspect ratio.
+def pt_to_px(points: float) -> float:
+    """Convert typographic points to CSS pixels (96 px per inch), as Plotly needs."""
 
-    Plotly needs explicit pixel dimensions. Use the axes-box ratio as a
-    starting point, then let layout margins adapt to titles, labels, legends,
-    colorbars, and annotations where the target renderer supports it.
+    return points * PX_PER_INCH / 72.0
+
+
+def plotly_box_px(aspect: str = DEFAULT_ASPECT, box_width_in: float | None = None) -> tuple[int, int]:
+    """Return the inner XY plot-box size in CSS px: axes_box_size() at 96 px/in.
+
+    The default 3:2 box is 288 x 192 px and a 1:1 box is 192 x 192 px.
+    ``box_width_in`` is the optional target-medium box width in inches, as in
+    axes_box_size(width=...).
     """
 
-    if aspect not in FIGURE_ASPECTS:
-        allowed = ", ".join(sorted(FIGURE_ASPECTS))
-        raise ValueError(f"Unknown aspect ratio {aspect!r}. Allowed: {allowed}")
-    ratio = FIGURE_ASPECTS[aspect]
-    if width is not None:
-        return {"width": width, "height": round(width / ratio)}
-    return {"width": round(height * ratio), "height": height}
+    width_in, height_in = axes_box_size(aspect, width=box_width_in)
+    return round(width_in * PX_PER_INCH), round(height_in * PX_PER_INCH)
+
+
+def plotly_dimensions(
+    aspect: str = DEFAULT_ASPECT,
+    box_width_in: float | None = None,
+    *,
+    margin: dict[str, float] | None = None,
+) -> dict[str, object]:
+    """Return Plotly ``width``, ``height`` and ``margin`` around a fixed plot box.
+
+    The canvas is the plot box from plotly_box_px() plus the margins, so wider
+    margins grow the canvas instead of shrinking the box. ``margin`` overrides
+    sides of PLOTLY_MARGIN_PX. Plotly's automargin still shrinks the box
+    rather than clipping when tick labels, titles, legends or colorbars
+    outgrow a margin: check the rendered plot area and pass a larger margin.
+    """
+
+    box_width, box_height = plotly_box_px(aspect, box_width_in)
+    sides = {**PLOTLY_MARGIN_PX, **(margin or {})}
+    return {
+        "width": box_width + sides["l"] + sides["r"],
+        "height": box_height + sides["t"] + sides["b"],
+        "margin": sides,
+    }
 
 
 def matplotlib_rcparams(serializable: bool = False, svg_fonttype: str = "path") -> dict[str, object]:
@@ -646,7 +685,7 @@ def matplotlib_rcparams(serializable: bool = False, svg_fonttype: str = "path") 
     if not serializable and _cycler_factory is not None:
         prop_cycle = _cycler_factory("color", PALETTE)
 
-    return {
+    params = {
         "figure.dpi": 150,
         "savefig.dpi": 300,
         "savefig.format": "svg",
@@ -655,7 +694,7 @@ def matplotlib_rcparams(serializable: bool = False, svg_fonttype: str = "path") 
         "figure.facecolor": "white",
         "axes.facecolor": "white",
         "axes.edgecolor": AXIS_COLOR,
-        "axes.labelcolor": "#111111",
+        "axes.labelcolor": AXIS_COLOR,
         "axes.linewidth": AXIS_LINE_WIDTH,
         "axes.grid": False,
         "grid.color": GRID_COLOR,
@@ -687,21 +726,37 @@ def matplotlib_rcparams(serializable: bool = False, svg_fonttype: str = "path") 
         "ytick.right": True,
         "xtick.minor.visible": True,
         "ytick.minor.visible": True,
-        "xtick.major.size": 2.5,
-        "ytick.major.size": 2.5,
-        "xtick.minor.size": 1.5,
-        "ytick.minor.size": 1.5,
+        "xtick.major.size": MAJOR_TICK_LENGTH,
+        "ytick.major.size": MAJOR_TICK_LENGTH,
+        "xtick.minor.size": MINOR_TICK_LENGTH,
+        "ytick.minor.size": MINOR_TICK_LENGTH,
         "xtick.major.width": MAJOR_TICK_WIDTH,
         "ytick.major.width": MAJOR_TICK_WIDTH,
         "xtick.minor.width": MINOR_TICK_WIDTH,
         "ytick.minor.width": MINOR_TICK_WIDTH,
         "legend.frameon": False,
+        # A legend drawn with a frame (matplotlib_legend_kwargs(outside=True))
+        # is opaque white with the axis-box stroke.
+        "legend.framealpha": 1.0,
         "pdf.fonttype": 42,
         "pdf.use14corefonts": False,
         "ps.fonttype": 42,
         "ps.useafm": False,
         "svg.fonttype": svg_fonttype,
     }
+    if _rc_key_supported("legend.linewidth"):  # Matplotlib >= 3.10
+        params["legend.linewidth"] = AXIS_LINE_WIDTH
+    return params
+
+
+def _rc_key_supported(key: str) -> bool:
+    """Whether the installed Matplotlib knows an rcParams key (True without Matplotlib)."""
+
+    try:
+        from matplotlib import rcParams
+    except ImportError:
+        return True
+    return key in rcParams
 
 
 def matplotlib_legend_kwargs(outside: bool = False, n_items: int | None = None) -> dict[str, object]:
@@ -711,6 +766,10 @@ def matplotlib_legend_kwargs(outside: bool = False, n_items: int | None = None) 
     inside, or a rounded frame outside right with its top edge flush with the
     axes box. Prefer apply_matplotlib_legend(), which looks for empty space
     inside the axes first and aligns outside frames with the axes box.
+
+    The frame takes its opaque white fill and black 0.6 pt stroke from
+    matplotlib_rcparams(). Matplotlib before 3.10 has no ``legend.linewidth``
+    rcParam; there, call ``legend.get_frame().set_linewidth(AXIS_LINE_WIDTH)``.
     """
 
     if outside:
@@ -1708,6 +1767,8 @@ def apply_matplotlib_3d_style(
     ``max_ticks`` limits major-tick density so tick text stays short, and the
     mild negative pads close the remaining gap. The zoom and pad defaults are
     starting values; verify them at the final view angle and label length.
+    Where a title would touch its own tick labels, save_adaptive_figure() and
+    add_matplotlib_3d_colorbar() raise that title's labelpad automatically.
     ``zoom`` uses axes enlargement rather than set_box_aspect(zoom=) on
     purpose: the latter decouples data coordinates from pane rendering and
     breaks add_matplotlib_3d_box_edge alignment.
@@ -1772,10 +1833,92 @@ def apply_matplotlib_3d_style(
 
     for label in (ax.xaxis.label, ax.yaxis.label, ax.zaxis.label):
         label.set_size(AXIS_LABEL_SIZE)
-        label.set_color("#111111")
+        label.set_color(AXIS_COLOR)
 
     set_matplotlib_3d_zaxis_side(ax, zaxis_side)
     return ax
+
+
+def _3d_title_gaps(ax, renderer) -> dict:
+    """Smallest gap (px) between each visible 3D axis title and its own tick
+    labels, keyed by axis; negative values overlap."""
+
+    gaps = {}
+    for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
+        label = axis.label
+        if not (axis.get_visible() and label.get_visible() and label.get_text()):
+            continue
+        title = label.get_window_extent(renderer)
+        lo, hi = sorted(axis.get_view_interval())
+        tolerance = 1e-9 * max(abs(lo), abs(hi), 1.0)
+        nearest = None
+        # Read majorTicks directly: get_ticklabels() reruns the 2D tick update,
+        # which resets the projected label positions of the last draw.
+        for tick in axis.majorTicks:
+            text, loc = tick.label1, tick.get_loc()
+            if loc is None or not lo - tolerance <= loc <= hi + tolerance:
+                continue
+            if not (text.get_visible() and text.get_text()):
+                continue
+            box = text.get_window_extent(renderer)
+            gap = max(box.x0 - title.x1, title.x0 - box.x1, box.y0 - title.y1, title.y0 - box.y1)
+            nearest = gap if nearest is None else min(nearest, gap)
+        if nearest is not None:
+            gaps[axis] = nearest
+    return gaps
+
+
+def separate_matplotlib_3d_axis_titles(
+    ax,
+    *,
+    min_gap_pt: float = AXIS_TITLE_3D_MIN_GAP_PT,
+    step: float = 1.0,
+    max_extra: float = 6.0,
+) -> dict[str, float]:
+    """Push 3D axis titles outward until they clear their own tick labels.
+
+    mplot3d centers each axis title on its axis, so with the compact negative
+    labelpad a tick label near the middle of an axis can touch the title (an
+    "X" beside "0.0" reads like X⁰·⁰). A title closer than ``min_gap_pt`` to
+    one of its tick labels gets ``step`` more labelpad at a time, at most
+    ``max_extra``, until it clears; otherwise it keeps the widest gap found.
+    Titles that already clear are left alone. Run it once the view, limits
+    and box aspect are final; add_matplotlib_3d_colorbar() and
+    save_adaptive_figure() call it. Returns {axis name: new labelpad} for the
+    titles it moved; 2D and hidden 3D axes are skipped.
+    """
+
+    if getattr(ax, "name", None) != "3d" or not getattr(ax, "_axis3don", True):
+        return {}
+    fig = ax.figure
+    if not hasattr(fig.canvas, "get_renderer"):  # e.g. a pure vector backend: leave as is
+        return {}
+    min_gap = min_gap_pt * fig.dpi / 72.0
+    fig.canvas.draw()
+    gaps = _3d_title_gaps(ax, fig.canvas.get_renderer())
+    start = {axis: axis.labelpad for axis, gap in gaps.items() if gap < min_gap}
+    best = {axis: (axis.labelpad, gaps[axis]) for axis in start}
+    pending = set(start)
+    for k in range(1, int(round(max_extra / step)) + 1):
+        if not pending:
+            break
+        for axis in pending:
+            axis.labelpad = start[axis] + k * step
+        fig.canvas.draw()
+        gaps = _3d_title_gaps(ax, fig.canvas.get_renderer())
+        for axis in list(pending):
+            gap = gaps.get(axis)
+            if gap is not None and gap > best[axis][1]:
+                best[axis] = (axis.labelpad, gap)
+            if gap is None or gap >= min_gap:
+                pending.discard(axis)
+    moved = {}
+    for axis, (pad, _) in best.items():
+        axis.labelpad = pad
+        if pad != start[axis]:
+            moved[axis.axis_name] = pad
+    ax.stale = True
+    return moved
 
 
 def set_matplotlib_3d_zaxis_side(ax, side: str = "left"):
@@ -2016,25 +2159,38 @@ def apply_matplotlib_hidden_3d_style(
 
 
 def plotly_axis_style(grid: bool = False) -> dict[str, object]:
-    """Return Tao Style axis settings for Plotly xaxes/yaxes."""
+    """Return Tao Style 2D axis settings for Plotly xaxes/yaxes, in CSS px.
+
+    Profile point sizes are converted with pt_to_px(): 0.6 pt lines and major
+    ticks, 0.3 pt minor ticks, 2.5/1.5 pt tick lengths, 8 pt tick labels and
+    9 pt axis titles. Nested dicts merge into existing axis titles and fonts.
+    """
 
     return {
         "showline": True,
         "showticklabels": True,
         "linecolor": AXIS_COLOR,
-        "linewidth": AXIS_LINE_WIDTH,
-        "ticks": "inside",
-        "tickwidth": MAJOR_TICK_WIDTH,
-        "tickcolor": AXIS_COLOR,
-        "automargin": True,
+        "linewidth": pt_to_px(AXIS_LINE_WIDTH),
         "mirror": "allticks",
-        "minor_ticks": "inside",
-        "minor_tickwidth": MINOR_TICK_WIDTH,
+        "ticks": "inside",
+        "ticklen": pt_to_px(MAJOR_TICK_LENGTH),
+        "tickwidth": pt_to_px(MAJOR_TICK_WIDTH),
+        "tickcolor": AXIS_COLOR,
+        "tickfont": {"size": pt_to_px(TICK_LABEL_SIZE), "color": AXIS_COLOR},
+        "title": {"font": {"size": pt_to_px(AXIS_LABEL_SIZE), "color": AXIS_COLOR}},
+        "minor": {
+            "ticks": "inside",
+            "ticklen": pt_to_px(MINOR_TICK_LENGTH),
+            "tickwidth": pt_to_px(MINOR_TICK_WIDTH),
+            "tickcolor": AXIS_COLOR,
+            "showgrid": False,
+        },
         "showgrid": grid,
-        "gridcolor": GRID_COLOR if grid else "rgba(0,0,0,0)",
-        "gridwidth": GRID_LINE_WIDTH,
+        "gridcolor": GRID_COLOR,
+        "gridwidth": pt_to_px(GRID_LINE_WIDTH),
         "griddash": "dot",
         "zeroline": False,
+        "automargin": True,
     }
 
 
@@ -2042,15 +2198,20 @@ def plotly_legend_style(
     outside: bool = False,
     side: str = "right",
     ncol: int | None = None,
+    *,
+    box_px: tuple[float, float] | None = None,
 ) -> dict[str, object]:
     """Return Tao Style legend settings for Plotly.
 
-    Inside legends have no border. Outside legends follow the Matplotlib side
-    rules: "right" is vertical with its top edge at the plot-area top; "top"
-    and "bottom" are horizontal and, when ``ncol`` is given, use equal
-    ``entrywidth`` fractions so the entries span the plot-area width. Plotly
-    cannot round legend corners or measure empty space, so choose inside vs
-    outside by inspection, and check a bottom legend against the x title.
+    Inside legends have no border. Outside legends get a white frame with the
+    0.6 pt axis stroke and follow the Matplotlib side rules: "right" is
+    vertical with its top edge at the plot-area top, 0.06 in from the box;
+    "top" and "bottom" are horizontal and, when ``ncol`` is given, use equal
+    ``entrywidth`` fractions so the entries span the plot-area width. Offsets
+    are fractions of the plot box ``box_px`` (default: the 3:2 box); a bottom
+    legend starts below the default x-title band. Plotly cannot round legend
+    corners or measure empty space, so choose inside vs outside by
+    inspection, and check a bottom legend against the x title.
     """
 
     if not outside:
@@ -2060,28 +2221,31 @@ def plotly_legend_style(
         }
     if side not in LEGEND_SIDES:
         raise ValueError(f"side must be one of {LEGEND_SIDES}, got {side!r}")
+    box_width, box_height = box_px or plotly_box_px()
     frame = {
         "bgcolor": "white",
         "bordercolor": AXIS_COLOR,
-        "borderwidth": AXIS_LINE_WIDTH,
+        "borderwidth": pt_to_px(AXIS_LINE_WIDTH),
     }
     if side == "right":
         return {
             "orientation": "v",
             "xanchor": "left",
-            "x": 1.02,
+            "x": 1.0 + LEGEND_OUTSIDE_GAP_RIGHT_IN * PX_PER_INCH / box_width,
             "yanchor": "top",
             "y": 1.0,
             **frame,
         }
+    if side == "top":
+        y = 1.0 + LEGEND_OUTSIDE_GAP_TOP_BOTTOM_IN * PX_PER_INCH / box_height
+    else:
+        y = -PLOTLY_MARGIN_PX["b"] / box_height  # below the x tick labels and title
     style = {
         "orientation": "h",
         "xanchor": "left",
         "x": 0.0,
         "yanchor": "bottom" if side == "top" else "top",
-        # Bottom legends sit below the x title; adjust y and the bottom margin
-        # to the rendered title height.
-        "y": 1.02 if side == "top" else -0.22,
+        "y": y,
         **frame,
     }
     if ncol:
@@ -2090,32 +2254,66 @@ def plotly_legend_style(
     return style
 
 
-def plotly_layout_style(aspect: str = DEFAULT_ASPECT, width: int | None = None) -> dict[str, object]:
-    """Return Tao Style layout settings that are independent of data traces."""
+def plotly_layout_style(
+    aspect: str = DEFAULT_ASPECT,
+    box_width_in: float | None = None,
+    *,
+    margin: dict[str, float] | None = None,
+) -> dict[str, object]:
+    """Return Tao Style layout settings that are independent of data traces.
+
+    In CSS px: the canvas around the fixed plot box (plotly_dimensions), the
+    shared font stack led by the document-local "Tao Helvetica" alias at
+    8 pt, black text, and template "none" so Plotly's default template adds
+    no styling of its own.
+    """
 
     return {
-        **plotly_dimensions(aspect, width),
+        **plotly_dimensions(aspect, box_width_in, margin=margin),
+        "template": "none",
         "plot_bgcolor": "white",
         "paper_bgcolor": "white",
         "colorway": PALETTE,
+        "font": {"family": PLOTLY_FONT_FAMILY, "size": pt_to_px(TICK_LABEL_SIZE), "color": AXIS_COLOR},
+        "hoverlabel": {"font": {"family": PLOTLY_FONT_FAMILY}},
         "legend": plotly_legend_style(False),
-        "margin": {"l": 0, "r": 8, "t": 30, "b": 0},
     }
 
 
 def apply_plotly_style(
     fig,
     aspect: str = DEFAULT_ASPECT,
-    width: int | None = None,
+    *,
+    box_width_in: float | None = None,
+    margin: dict[str, float] | None = None,
     legend_outside: bool = False,
-    grid: bool = False,
     legend_side: str = "right",
     legend_ncol: int | None = None,
+    legend_room: float | None = None,
+    grid: bool = False,
 ):
-    """Apply Tao Style axis and layout settings to a Plotly figure."""
+    """Apply Tao Style layout, fonts and 2D axes to a Plotly figure.
 
-    fig.update_layout(**plotly_layout_style(aspect, width))
-    fig.update_layout(legend=plotly_legend_style(legend_outside, legend_side, legend_ncol))
+    The inner XY plot box keeps axes_box_size(aspect) at 96 px/in (288 x 192
+    px for 3:2); ``margin`` sets the room for tick labels and axis titles and
+    grows the canvas, not the box. An outside legend adds ``legend_room`` px
+    on its side (default PLOTLY_OUTSIDE_LEGEND_ROOM_PX). Trace styling, log
+    tick labels, colorscales, colorbars and 3D scenes still follow
+    references/plotly.md.
+    """
+
+    margin = dict(margin or {})
+    legend = plotly_legend_style(legend_outside, legend_side, legend_ncol,
+                                 box_px=plotly_box_px(aspect, box_width_in))
+    if legend_outside:
+        key = {"right": "r", "top": "t", "bottom": "b"}[legend_side]
+        band = margin.get(key, PLOTLY_MARGIN_PX[key])
+        room = PLOTLY_OUTSIDE_LEGEND_ROOM_PX[legend_side] if legend_room is None else legend_room
+        margin[key] = band + room
+        if legend_side == "bottom":  # start below this figure's x-title band
+            legend["y"] = -band / plotly_box_px(aspect, box_width_in)[1]
+    fig.update_layout(**plotly_layout_style(aspect, box_width_in, margin=margin))
+    fig.update_layout(legend=legend)
     axis_style = plotly_axis_style(grid=grid)
     fig.update_xaxes(**axis_style)
     fig.update_yaxes(**axis_style)
@@ -2257,15 +2455,25 @@ def _cycler_expr(key: str, values: list[str]) -> str:
     return f"cycler('{key}', [{quoted}])"
 
 
+def _mplstyle_value(value: object) -> str:
+    """Render one rcParams value for a .mplstyle file.
+
+    Matplotlib treats everything after an unquoted ``#`` as a comment, so hex
+    colors must be double-quoted, including those inside a cycler expression.
+    """
+
+    if isinstance(value, list):
+        return ", ".join(_mplstyle_value(item) for item in value)
+    rendered = str(value)
+    if "#" not in rendered:
+        return rendered
+    if rendered.startswith("#"):
+        return f'"{rendered}"'
+    return rendered.replace("'", '"')  # cycler('color', ['#...']) -> double quotes
+
+
 def _as_mplstyle(style: dict[str, object]) -> str:
-    lines = []
-    for key in sorted(style):
-        value = style[key]
-        if isinstance(value, list):
-            rendered = ", ".join(str(item) for item in value)
-        else:
-            rendered = str(value)
-        lines.append(f"{key}: {rendered}")
+    lines = [f"{key}: {_mplstyle_value(style[key])}" for key in sorted(style)]
     return "\n".join(lines) + "\n"
 
 
@@ -2294,17 +2502,19 @@ def main() -> None:
     if args.target == "plotly":
         if args.format == "mplstyle":
             parser.error("--format mplstyle is only valid with --target matplotlib")
+        box = plotly_box_px(args.aspect)
         print(
             json.dumps(
                 {
+                    "plot_box_px": box,
                     "layout": plotly_layout_style(args.aspect),
                     "xaxis": plotly_axis_style(),
                     "yaxis": plotly_axis_style(),
                     "legend": {
                         "inside": plotly_legend_style(False),
-                        "outside": plotly_legend_style(True),
-                        "outside_top": plotly_legend_style(True, "top"),
-                        "outside_bottom": plotly_legend_style(True, "bottom"),
+                        "outside": plotly_legend_style(True, box_px=box),
+                        "outside_top": plotly_legend_style(True, "top", box_px=box),
+                        "outside_bottom": plotly_legend_style(True, "bottom", box_px=box),
                     },
                     "gradients": GRADIENT_COLORMAPS,
                     "palettes": CATEGORICAL_PALETTES,

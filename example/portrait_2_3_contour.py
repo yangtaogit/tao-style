@@ -8,9 +8,9 @@ from matplotlib.colors import BoundaryNorm
 from matplotlib.ticker import AutoMinorLocator
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 
-from scripts.apply_tao_style import (  # noqa: E402
+from apply_tao_style import (  # noqa: E402
     add_matplotlib_colorbar,
     axes_box_size,
     matplotlib_colormap,

@@ -60,7 +60,7 @@ The skill is language-agnostic. Default to Python/Matplotlib when the user has n
 ## Axis and Tick Style
 
 - Use a boxed axis by default for XY scientific curves: show left, right, top, and bottom spines.
-- Use black axis spines and black ticks.
+- Use black axis spines, ticks, tick labels and axis titles.
 - Use axis line width `0.6`.
 - Draw both major and minor ticks inward.
 - Show ticks on all four sides of the plotting box when the backend supports it.
@@ -86,6 +86,7 @@ For Plotly, use the native 3D mapping in [plotly.md](plotly.md#native-3d-renderi
 - Reclaim 3D space in layers rather than with aggressive negative padding: first enlarge the axes rectangle with `apply_matplotlib_3d_style(..., zoom=1.2)` (it enlarges the axes rectangle about its center, not `set_box_aspect(zoom=)`) and rely on content-adaptive cropping to remove outer whitespace; then limit each axis to about five major ticks and shorten tick text with unit scaling, putting the scale in the axis label, such as `Time [μs]`; finally close the remaining gap with mild `tick_pad=-1.5` and `labelpad=-3.0`. Do not use `set_box_aspect(zoom=)` for compactness: it decouples the data coordinate system from the pane rendering, which makes the manually drawn rear box edge miss the grid box.
 - Give the Z axis title a tighter pad than X/Y: Matplotlib offsets each axis title from the outer edge of its tick labels, and Z tick numbers are horizontal text whose width sets that edge, so a uniform labelpad leaves the Z title visually far from its numbers. Use `zlabelpad=-6.0` as the starting value, and keep Z tick text short via unit scaling.
 - Treat `zoom` and the pad values as starting values and verify them at the final view angle, because negative pads depend on the view angle and tick-label length.
+- Matplotlib centers each 3D axis title on its axis, so with a negative labelpad a tick label near the middle of the axis can touch the title (an `X` beside `0.0` reads like a superscript). `save_adaptive_figure` and `add_matplotlib_3d_colorbar` push such a title outward until it clears its tick labels by `3 pt`, leaving titles that already clear untouched; before a direct `fig.savefig`, call `separate_matplotlib_3d_axis_titles(ax)` yourself.
 - Apply Tao Style typography to 3D axes: ordinary text font, axis labels at `9 pt`, tick labels at `8 pt`, and Computer Modern only for real mathematical expressions.
 - Use plain `X`, `Y`, and `Z` labels unless Tao specifies physical quantities and units. When units are known, keep the same square-bracket format as 2D axes, such as `X Position [mm]`.
 - For 3D scalar fields, surfaces, or 4D data shown as spatial coordinates plus a value, encode the value with the preferred gradients and place the colorbar outside the right side of the axes.
@@ -203,12 +204,16 @@ Decide inside vs outside from the empty space in the axes box, not from the numb
 
 ## Python Starter
 
-When using Matplotlib, resolve the skill root from the loaded `SKILL.md`. Import `scripts/apply_tao_style.py` only after adding that root to the module search path or loading the module from its resolved file path. Do not assume the user's project has the skill root as its working directory. If direct import is unsuitable, run the CLI with the resolved absolute script path.
+When using Matplotlib, resolve the skill root from the loaded `SKILL.md`, put its `scripts/` directory (not the skill root itself) first on the module search path, and import `apply_tao_style` directly. Do not import it as `scripts.apply_tao_style`: a `scripts` package in the user's project takes precedence and the import fails. Do not assume the user's project has the skill root as its working directory. If direct import is unsuitable, run the CLI with the resolved absolute script path.
 
 The bundled Matplotlib save helpers append `.svg` when a path has no suffix and no explicit `format` argument, even if `matplotlib_rcparams()` was not applied. A supplied suffix or explicit format remains authoritative.
 
 ```python
-from scripts.apply_tao_style import (
+import sys
+
+sys.path.insert(0, "<skill-root>/scripts")  # the resolved absolute path
+
+from apply_tao_style import (
     axes_box_size,
     matplotlib_rcparams,
     save_adaptive_figure,
@@ -227,7 +232,7 @@ save_adaptive_figure(fig, "figure.svg")
 The fixed `prop_cycle` is only a categorical fallback; it cannot infer data semantics. Choose the encoding explicitly after the decision above:
 
 ```python
-from scripts.apply_tao_style import series_colors, ordered_series_colors
+from apply_tao_style import series_colors, ordered_series_colors
 
 colors = series_colors(2)  # independent samples: blue, gray
 temperatures = [300, 100, 150]  # K; order in the input need not be sorted
@@ -241,7 +246,7 @@ When a quantitative colorbar is needed, reuse the same mapping. Omit it only whe
 ```python
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Normalize
-from scripts.apply_tao_style import matplotlib_colormap
+from apply_tao_style import matplotlib_colormap
 
 lo, hi = 100, 300  # shared parameter range across panels, in K
 colors = ordered_series_colors(temperatures, vmin=lo, vmax=hi)
@@ -253,7 +258,7 @@ mappable = ScalarMappable(norm=Normalize(lo, hi),
 For equal-unit XY plots such as spatial coordinates or geometry, fix the X-axis box width and let the Y-axis height follow the data range:
 
 ```python
-from scripts.apply_tao_style import set_equal_xy_axes_box, save_adaptive_figure
+from apply_tao_style import set_equal_xy_axes_box, save_adaptive_figure
 
 # After setting x/y limits for physical coordinates:
 set_equal_xy_axes_box(fig, ax, xlim=(0, 10), ylim=(0, 5))
@@ -263,7 +268,7 @@ save_adaptive_figure(fig, "equal_xy_figure.svg")
 For legends, use the helper when available. Call it after the data, limits and labels are final; if `set_fixed_axes_box` or `add_matplotlib_colorbar` runs afterwards, the legend is laid out again automatically:
 
 ```python
-from scripts.apply_tao_style import apply_matplotlib_legend
+from apply_tao_style import apply_matplotlib_legend
 
 apply_matplotlib_legend(ax)                # inside if empty space fits, else outside
 apply_matplotlib_legend(ax, headroom=False) # short legend: keep the y limits as set
@@ -279,7 +284,7 @@ apply_matplotlib_legend(ax, handles=[Patch(color=c, label="Compton")])  # proxy 
 For base-10 log axes, use the helper formatter when available:
 
 ```python
-from scripts.apply_tao_style import apply_matplotlib_log10_axis
+from apply_tao_style import apply_matplotlib_log10_axis
 
 apply_matplotlib_log10_axis(ax, axis="y")
 ```
@@ -289,7 +294,7 @@ This helper formats major log tick labels as ordinary text with Unicode superscr
 For right-side colorbars, set the fixed axes box first, then add the colorbar with the helper so the adaptive canvas can include it without changing the axes-box size:
 
 ```python
-from scripts.apply_tao_style import add_matplotlib_colorbar
+from apply_tao_style import add_matplotlib_colorbar
 
 set_fixed_axes_box(fig, ax, aspect=aspect)
 cbar = add_matplotlib_colorbar(fig, ax, image, pad=0.12, width=0.08)
@@ -300,7 +305,7 @@ save_adaptive_figure(fig, "figure.svg")
 For gradient colormaps, build them with the helper. Use an explicit `"tao"` for ordered parameter sweeps; the general colormap helper retains its `"tao-blue"` default for existing scalar-field code:
 
 ```python
-from scripts.apply_tao_style import matplotlib_colormap
+from apply_tao_style import matplotlib_colormap
 
 cmap = matplotlib_colormap("tao")  # ordered sweeps; single-hue alternatives remain available
 ```
@@ -308,7 +313,7 @@ cmap = matplotlib_colormap("tao")  # ordered sweeps; single-hue alternatives rem
 For histograms, determine the y-axis mode (default `count` when unspecified and clear from context), then use the helper when available:
 
 ```python
-from scripts.apply_tao_style import plot_matplotlib_histogram
+from apply_tao_style import plot_matplotlib_histogram
 
 mode = "count"  # default; use "probability_density" when Tao asks for normalized histograms
 plot_matplotlib_histogram(ax, data, bins, mode, unit="mm", color="#2A2F80", label="Sample")
@@ -319,7 +324,7 @@ This helper draws the histogram as bin-edge steps with light fill; it does not c
 For Matplotlib 3D axes, apply Tao typography with the helper (transparent panes plus a black wireframe box), then close the rear box edge that Matplotlib leaves unstroked:
 
 ```python
-from scripts.apply_tao_style import apply_matplotlib_3d_style, add_matplotlib_3d_box_edge
+from apply_tao_style import apply_matplotlib_3d_style, add_matplotlib_3d_box_edge
 
 ax = fig.add_subplot(111, projection="3d")
 apply_matplotlib_3d_style(ax, xlabel="X", ylabel="Y", zlabel="Z")  # zoom=1.2 enlarges the axes rectangle
@@ -329,7 +334,7 @@ add_matplotlib_3d_box_edge(ax, fig)  # after view angle and box aspect are final
 For 3D colorbars, add them last, after the content, style, view angle, box aspect, and box edge are final, so the label extent is known:
 
 ```python
-from scripts.apply_tao_style import add_matplotlib_3d_colorbar
+from apply_tao_style import add_matplotlib_3d_colorbar
 
 cbar = add_matplotlib_3d_colorbar(fig, ax, surface)  # default pad=0.28 in
 cbar.set_label("Signal [Unit]")
@@ -338,7 +343,7 @@ cbar.set_label("Signal [Unit]")
 For equal-unit 3D data such as spatial coordinates, trajectories, or device geometry, set the box aspect from the displayed ranges after applying the style and setting limits, keeping `zoom=1.0` so only the ratio is fixed:
 
 ```python
-from scripts.apply_tao_style import set_equal_xyz_box_aspect
+from apply_tao_style import set_equal_xyz_box_aspect
 
 apply_matplotlib_3d_style(ax, xlabel="X [mm]", ylabel="Y [mm]", zlabel="Z [mm]")
 set_equal_xyz_box_aspect(ax, xlim=(0, 40), ylim=(0, 20), zlim=(0, 10), zoom=1.0)
@@ -354,7 +359,7 @@ python <skill-root>/scripts/apply_tao_style.py --aspect 3:2 --format json
 For Plotly, start with the helper when available, then apply the missing settings in [plotly.md](plotly.md). This helper alone does not implement the full Plotly profile:
 
 ```python
-from scripts.apply_tao_style import apply_plotly_style
+from apply_tao_style import apply_plotly_style
 
 fig = apply_plotly_style(fig)
 ```

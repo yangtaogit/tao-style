@@ -4,13 +4,13 @@ This repository is Tao's personal visual-style Skill. Use these notes when a new
 
 ## Project State
 
-- Repository path: `/home/tao/git_repository/tao-style`
+- Repository path: the git checkout that contains this file; the location differs between machines, so run the commands below from the repository root.
 - Remote: `git@github.com:yangtaogit/tao-style.git`
 - Skill name: `tao-style`
 - Release tags: check `git tag --sort=-creatordate` for the current tagged release; do not assume this note is authoritative.
-- Main installed WSL targets:
-  - Codex: `/home/tao/.codex/skills/tao-style`
-  - Claude Code: `/home/tao/.claude/skills/tao-style`
+- Default install targets (from `scripts/install_skill.py`):
+  - Codex: `~/.codex/skills/tao-style`, or `$CODEX_HOME/skills/tao-style` when `CODEX_HOME` is set
+  - Claude Code: `~/.claude/skills/tao-style`
 
 ## What To Read First
 
@@ -104,8 +104,10 @@ A `copy` installation copies `SKILL.md`, `agents/`, `assets/`, `references/`, an
 Run Skill validation after changing `SKILL.md`, `references/`, `scripts/`, install behavior, or agent metadata:
 
 ```bash
-python3 /mnt/c/Users/yangt/.codex/skills/.system/skill-creator/scripts/quick_validate.py /home/tao/git_repository/tao-style
+python3 ~/.codex/skills/.system/skill-creator/scripts/quick_validate.py .
 ```
+
+Under WSL with Windows Codex, the validator is `/mnt/c/Users/yangt/.codex/skills/.system/skill-creator/scripts/quick_validate.py`.
 
 Compile Python helpers and examples when scripts change:
 
@@ -121,19 +123,19 @@ for script in example/*.py; do python3 "$script"; done
 
 ## Local Install And Sync
 
-Update WSL-installed skills after copy-installable changes:
+Update the installed skills after copy-installable changes:
 
 ```bash
 python3 scripts/install_skill.py --target all --mode copy --force
 ```
 
-Useful Windows Codex Desktop target:
+Under WSL, the Windows Codex Desktop target:
 
 ```bash
 python3 scripts/install_skill.py --target codex --mode copy --skills-dir /mnt/c/Users/yangt/.codex/skills --force
 ```
 
-For local WSL debugging where edits should take effect immediately:
+For local debugging where edits should take effect immediately:
 
 ```bash
 python3 scripts/install_skill.py --target claude-code --mode symlink --force
