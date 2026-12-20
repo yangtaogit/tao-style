@@ -29,7 +29,7 @@
 - 科研绘图：默认 Python/Matplotlib；规则可迁移到 R、MATLAB、Julia、C++/ROOT、Plotly 和 LaTeX/pgfplots。
 - 科研报告：支持 Beamer；选择 Beamer 时使用 [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) 模板。
 - 学术文档：支持 [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document/) 模板。
-- 规则文件：`references/style-profile.md`、`references/scientific-plotting.md`、`references/scientific-slides.md`、`references/academic-documents.md`。Python helper：`scripts/apply_tao_style.py`。
+- 规则文件：`references/style-profile.md`（共享色值与字体）、`references/scientific-plotting.md`（通用绘图规则）、`references/matplotlib.md`（Matplotlib helper 用法）、`references/plotly.md`（Plotly 与交互 HTML）、`references/scientific-slides.md`（科研报告与 Beamer）、`references/academic-documents.md`（学术文档）。Python helper：`scripts/apply_tao_style.py`。
 
 ## 科研绘图风格
 
@@ -82,7 +82,7 @@
 - X/Y/Z 需要真实等比例时，按显示范围设置 box aspect；范围比例极端时先询问是否裁剪。
 - 仅在明确要求隐藏坐标或突出数据主体时，隐藏坐标框、tick、pane 和网格，改用图内小型 `XYZ` 方向标与 colorbar；自适应裁切且不得遮挡数据。
 
-完整 Matplotlib 参数与 helper 用法见 `references/scientific-plotting.md`。
+完整 Matplotlib 参数与 helper 用法见 `references/matplotlib.md`。
 
 ### 颜色
 
@@ -323,7 +323,7 @@ Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘
 - Scientific plotting defaults to Python/Matplotlib. Rules are portable to R, MATLAB, Julia, C++/ROOT, Plotly, and LaTeX/pgfplots.
 - Scientific reports support Beamer. When Beamer is selected, use the [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) template.
 - Academic documents support the [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document/) template.
-- Rule files: `references/style-profile.md`, `references/scientific-plotting.md`, `references/scientific-slides.md`, `references/academic-documents.md`. Python helper: `scripts/apply_tao_style.py`.
+- Rule files: `references/style-profile.md` (shared palette and fonts), `references/scientific-plotting.md` (plotting rules for any stack), `references/matplotlib.md` (Matplotlib helper usage), `references/plotly.md` (Plotly and interactive HTML), `references/scientific-slides.md` (scientific reports and Beamer), `references/academic-documents.md` (academic documents). Python helper: `scripts/apply_tao_style.py`.
 
 ## Scientific Plotting Rules
 
@@ -376,7 +376,7 @@ Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘
 - For true equal-unit X/Y/Z data, set the box aspect from displayed ranges; ask before cropping when the ratio is extreme.
 - Use hidden-axis 3D/4D style only when coordinates should be hidden or the data body emphasized. Hide the coordinate box, ticks, panes, and grid; add a compact in-figure `XYZ` marker and colorbar, crop adaptively, and keep both clear of the data.
 
-See `references/scientific-plotting.md` for complete Matplotlib parameters and helper usage.
+See `references/matplotlib.md` for complete Matplotlib parameters and helper usage.
 
 ### Colors
 

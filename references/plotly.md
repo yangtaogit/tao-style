@@ -1,6 +1,6 @@
 # Plotly and Interactive HTML
 
-Read this reference when using Plotly or producing interactive scientific HTML figures. Apply the shared palette, typography and data rules from [style-profile.md](style-profile.md); the implementation below translates them to Plotly. Prefer Plotly when Tao requests interactive HTML. Keep Matplotlib as the default for unspecified static plotting tasks.
+Read this reference when using Plotly or producing interactive scientific HTML figures. Apply the palette and fonts from [style-profile.md](style-profile.md) and the plotting rules from [scientific-plotting.md](scientific-plotting.md); the implementation below translates them to Plotly. Prefer Plotly when Tao requests interactive HTML. Keep Matplotlib as the default for unspecified static plotting tasks.
 
 ## Existing Helper Coverage
 
@@ -20,10 +20,10 @@ Keep installed usage self-contained: read bundled references and helpers relativ
 
 - Use white plot/paper backgrounds. Prevent a default template from adding unwanted styling, for example with `template="none"`.
 - Box XY axes with black lines, `showline=True`, `ticks="inside"`, `mirror="allticks"` and `zeroline=False`. Keep both major and minor grid lines off by default; enable minor inward ticks for continuous axes where readable.
-- Convert the profile's widths and lengths: axes and major ticks 0.6 pt; minor ticks 0.3 pt; major length 2.5 pt; minor length 1.5 pt. When grids are requested, use major grids only, `#9E9E9E`, dotted, 0.2 pt.
+- Convert the axis, tick, and grid widths and lengths from [scientific-plotting.md](scientific-plotting.md#axes-and-ticks) (`apply_plotly_style` does this); when grids are requested, use major grids only, dotted.
 - Fix the **inner XY plotting box**, not the canvas ratio. Convert `axes_box_size(aspect)` to CSS pixels at 96 px/in (`plotly_box_px(aspect)`): the default 3×2 in box is 288×192 px, and a 1:1 box is 192×192 px. Preserve the profile's portrait and equal-unit exceptions. Do not generalize a particular test heatmap's dimensions to all spatial plots.
 - Add margins for labels, legends and colorbars around the fixed box. Expand the canvas when outside content needs room; do not let automatic margins squeeze the box. Plotly's automargin shrinks the box rather than clipping when content outgrows a margin, so check the rendered plot area (for example Plotly's internal `gd._fullLayout._size.w` and `.h` in the browser) and text bounds, then enlarge that margin. Responsive pages may scroll around a fixed-size plot; do not silently stretch its scientific aspect ratio.
-- For comparable X/Y physical units, apply `scaleanchor`/`scaleratio=1` and size the box from the displayed ranges as in the shared profile.
+- For comparable X/Y physical units, apply `scaleanchor`/`scaleratio=1` and size the box from the displayed ranges as in [scientific-plotting.md](scientific-plotting.md#axes-box-canvas-and-colorbars).
 - Choose categorical versus gradient colors from the semantic decision rules in [scientific-plotting.md](scientific-plotting.md#color), not from trace count alone. Set per-series colors explicitly: ordered parameter values require a shared numeric mapping even for two or three curves; categorical counts exclude auxiliary traces for fits, bands, or errors. Use categorical dashes `solid`, `dash`, `dot`, then `dashdot`; gradient-ordered curves stay solid. Plotly's default colorway cannot infer these relationships.
 - Apply 1.0 pt curve width, 3.2 pt marker size and 0.7 pt marker-edge width after conversion. For error bars use `thickness=0.6*96/72` and cap `width=1.6*96/72`. Preserve actual uncertainties and use line-only rendering for dense curves.
 - Histograms retain raw Count unless density is requested. Render a light-filled outline along bin edges, not connected bin centers. Precompute counts with the original bin edges when reproducing another backend; do not silently rebin or normalize. For bands, group the band and its curve so legend toggles preserve their relationship.
