@@ -1,7 +1,7 @@
 interface:
   display_name: "tao-style"
   short_description: "Tao's reusable style for scientific artifacts"
-  icon_small: "./assets/tao-style-icon.svg"
+  icon_small: "./assets/tao-style-icon.png"
   icon_large: "./assets/tao-style-icon.png"
   default_prompt: "Use $tao-style to create a scientific figure, document, or presentation in Tao's saved visual style."
 
