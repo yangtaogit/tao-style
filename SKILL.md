@@ -1,6 +1,6 @@
 ---
 name: tao-style
-description: Portable personal visual-style guidance for Tao's preferred output style. Use when the assistant is asked to create, edit, format, or export scientific plots, charts, data visualizations, figure panels, publication graphics, scientific slide reports, Beamer presentations, academic documents, manuscripts, reports, notes, handouts, diagrams, generated images, LaTeX/Beamer visual themes, or other artifacts where fonts, colors, labels, line widths, layout, or export settings matter. Apply directly when the user explicitly invokes $tao-style or asks to use Tao Style. When selected implicitly because the task may benefit from Tao Style, ask for confirmation and do not apply Tao Style until the user agrees.
+description: Portable personal visual-style guidance for Tao's preferred output style. Use when the assistant is asked to create, edit, format, or export scientific plots, charts, data visualizations, figure panels, publication graphics, scientific slide reports and presentations in PowerPoint, HTML, or Beamer, academic documents, manuscripts, reports, notes, handouts, diagrams, generated images, LaTeX/Beamer visual themes, or other artifacts where fonts, colors, labels, line widths, layout, or export settings matter. Apply directly when the user explicitly invokes $tao-style or asks to use Tao Style. When selected implicitly because the task may benefit from Tao Style, ask for confirmation and do not apply Tao Style until the user agrees.
 ---
 
 # Tao Style
@@ -15,7 +15,7 @@ Resolve bundled resources relative to this `SKILL.md`; do not assume the current
 
 - Treat an explicit invocation such as `$tao-style`, "use Tao Style", "my style", or "use my saved style" as consent and apply it without an additional style-confirmation question.
 - When this skill is selected implicitly because a plot, chart, scientific figure, diagram, image, presentation, or document may benefit from Tao Style, ask once whether to use it. Do not apply any Tao Style rules until the user agrees.
-- If the user asks to generate a scientific slide report or presentation, ask whether to use Beamer unless the user already specified the output format.
+- If the user asks to generate a scientific slide report or presentation without specifying the output format, ask whether to use PowerPoint, HTML, or Beamer.
 - If the user asks to generate an academic document, manuscript, report, note, or handout and has not specified a template, ask whether to use the `yangtaogit/tao-document` template.
 - If the user says yes, apply Tao Style as described below; if no, proceed with the requested output without Tao Style.
 - If a required style detail is explicitly unspecified and materially affects the result, ask one concise question or use a neutral publication-style default and state the assumption.
@@ -41,7 +41,7 @@ Resolve bundled resources relative to this `SKILL.md`; do not assume the current
 
 ## Scientific Slides Workflow
 
-1. Read `references/style-profile.md` and `references/scientific-slides.md`, and follow its output-format protocol: the `yangtaogit/tao-slides` Beamer template when Tao chooses Beamer, otherwise the requested format with Tao Style visual preferences where practical.
+1. Read `references/style-profile.md` and `references/scientific-slides.md`, and build the chosen format (PowerPoint, HTML, or Beamer) from its template in `yangtaogit/tao-slides`. Other requested formats keep Tao Style visual preferences where practical.
 2. For plots included in slides, apply the scientific plotting workflow unless the user asks otherwise.
 
 ## Academic Documents Workflow
@@ -59,7 +59,7 @@ When Tao explicitly asks to save, remember, or update a persistent preference, r
 - `references/scientific-plotting.md`: scientific plotting rules for any plotting stack.
 - `references/matplotlib.md`: Python/Matplotlib implementation with the bundled helper, including an end-to-end template.
 - `references/plotly.md`: Plotly style mapping, shared-font/offline HTML export, and accepted native 3D rendering differences.
-- `references/scientific-slides.md`: scientific slide report rules, including Beamer template selection.
+- `references/scientific-slides.md`: scientific slide rules for PowerPoint, HTML, and Beamer, all based on the `yangtaogit/tao-slides` templates.
 - `references/academic-documents.md`: academic document rules, including the `yangtaogit/tao-document` template.
 - `scripts/apply_tao_style.py`: Matplotlib style helper with a Plotly starter; import it or print its settings as JSON or mplstyle.
 - `scripts/manage_fonts.py`: registers the bundled fonts only in the current Matplotlib process and verifies availability.
