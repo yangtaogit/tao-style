@@ -6,21 +6,21 @@ Use this reference when Tao asks for a scientific slide report, research present
 
 ## Output Format Protocol
 
-- Tao Style supports three slide formats, each with a template in `yangtaogit/tao-slides` (`https://github.com/yangtaogit/tao-slides`): PowerPoint, HTML, and Beamer.
+- Tao Style supports three slide formats, PowerPoint, HTML, and Beamer, each with a template in `yangtaogit/tao-slides`.
 - When Tao asks to generate a slides report or scientific presentation and has not specified a format, ask which of the three to use.
 - If the user already gives a template, venue requirement, or target format, follow that instruction directly. Another format, such as Markdown slides, is built as requested while keeping confirmed Tao Style visual preferences where practical.
 - When an available skill handles the format, follow its creation and QA workflow while the template and Tao Style set the visual choices.
 
-## tao-slides Templates
+## Template Protocol
 
-- Before generating, retrieve or locate `tao-slides` and read its README and `AGENTS.md`: they define the page size, font sizes, fonts, layout, and content rules for all three templates. When they differ from this file, the template's rules win.
-- Templates: PowerPoint `powerpoint/slides.pptx`; HTML `html/report-template.html`; Beamer `beamer/` (`slides.tex` in English, `slides_chinese.tex` in Chinese, built with XeLaTeX through the template's `Makefile`).
-- Do not invent template file names, layouts, class names, theme names, Makefile targets, or package options when the template is unavailable. If network access is unavailable and no local copy exists, ask Tao for the template files or permission to proceed with a minimal temporary deck.
-- Work in a copy or a new project directory rather than editing the template source in place, unless Tao explicitly asks to modify the template.
+- When the `yangtaogit/tao-slides` template is used, its source is the separate repository `https://github.com/yangtaogit/tao-slides`. Its files, layout, and build commands are documented there, not here.
+- Before generating content, fetch or locate the template and read its README, `AGENTS.md` if present, and the files for the chosen format. When they differ from this file, the template's rules win.
+- Do not assume or invent template filenames, directory layout, slide layouts, class or theme names, package options, or build commands without checking the actual template. If network access is unavailable and no local copy exists, ask Tao for the template files or permission to proceed with a minimal temporary deck.
+- Generate content in a copied template or a new project directory. Do not directly modify the template source unless Tao explicitly asks to modify the template itself.
 - Preserve the template's masters, layouts, macros, theme settings, fonts, colors, logos, and page numbering unless Tao asks to change them. Slide text keeps the template fonts; Tao Style typography applies to the figures.
 - PowerPoint: reuse the template's title, subtitle, text boxes, and bullet levels as native, editable text.
-- HTML: the deck plays directly in a browser without a build step; check its keyboard navigation and print layout after editing.
-- Beamer: compile with the template's documented command (`make`, `make cn`). If no command is documented, inspect the project for `Makefile`, `latexmkrc`, build scripts, or main `.tex` files before choosing a compiler.
+- HTML: check keyboard navigation and print layout after editing.
+- Beamer: compile with the template's documented command.
 
 ## Slide Content Style
 

@@ -17,14 +17,14 @@ This repository is Tao's personal visual-style Skill. Use these notes when a new
 1. Read `SKILL.md` for trigger behavior and workflow.
 2. Read `references/style-profile.md` for the shared palette, gradients, and fonts.
 3. For scientific plotting work, read `references/scientific-plotting.md`, then `references/matplotlib.md` (Matplotlib helper) or `references/plotly.md` (Plotly and interactive HTML).
-4. For scientific slide reports in PowerPoint, HTML, or Beamer, read `references/scientific-slides.md`.
+4. For scientific slides or `tao-slides` work, read `references/scientific-slides.md`.
 5. For academic documents or `tao-document` work, read `references/academic-documents.md`.
 6. Use `scripts/apply_tao_style.py` as the Python/Matplotlib implementation helper.
 
 ## Active Style Modules
 
 - Scientific plotting is the mature first module.
-- Scientific slides in PowerPoint, HTML, or Beamer are the active second module, all based on the templates in `https://github.com/yangtaogit/tao-slides`.
+- Scientific slides in PowerPoint, HTML, or Beamer with the `https://github.com/yangtaogit/tao-slides` templates are the active second module.
 - Academic documents with the `https://github.com/yangtaogit/tao-document` template are the active third module.
 
 ## Where Rules Live
@@ -84,7 +84,7 @@ tao-style/
 |-- references/scientific-plotting.md # Scientific plotting rules for any stack
 |-- references/matplotlib.md          # Matplotlib helper usage and call order
 |-- references/plotly.md              # Plotly mapping and interactive HTML export
-|-- references/scientific-slides.md   # Scientific slides: PowerPoint, HTML, Beamer
+|-- references/scientific-slides.md   # Scientific slide and tao-slides rules
 |-- references/academic-documents.md  # Academic document and tao-document rules
 |-- scripts/apply_tao_style.py        # Python plotting style helper
 |-- scripts/manage_fonts.py           # Process-local Matplotlib font registration

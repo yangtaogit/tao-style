@@ -5,10 +5,14 @@ Use this reference when Tao asks to create, edit, format, or export an academic 
 ## Template Selection
 
 - When Tao asks for an academic document and no template is specified, ask whether to use the `yangtaogit/tao-document` template.
-- If Tao chooses this template, use `https://github.com/yangtaogit/tao-document` as the source.
-- Before generating content, fetch or locate the template and inspect its README, examples, class/style files, assets, and build commands.
-- Do not assume template filenames, directory layout, document class, package choices, or build commands without checking the actual template.
-- Generate content in a copied template or a new document project directory. Do not directly modify the template source unless Tao explicitly asks to modify the template itself.
+- If the user already gives a template, venue requirement, or target format, follow that instruction directly.
+
+## Template Protocol
+
+- When the `yangtaogit/tao-document` template is used, its source is the separate repository `https://github.com/yangtaogit/tao-document`. Its files, layout, and build commands are documented there, not here.
+- Before generating content, fetch or locate the template and read its README, `AGENTS.md` if present, and its examples, class/style files, and assets. When they differ from this file, the template's rules win.
+- Do not assume or invent template filenames, directory layout, document class, package choices, or build commands without checking the actual template. If network access is unavailable and no local copy exists, ask Tao for the template files or permission to proceed with a minimal temporary document.
+- Generate content in a copied template or a new project directory. Do not directly modify the template source unless Tao explicitly asks to modify the template itself.
 
 ## Relationship to Tao Style
 

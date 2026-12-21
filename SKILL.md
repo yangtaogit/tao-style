@@ -41,7 +41,7 @@ Resolve bundled resources relative to this `SKILL.md`; do not assume the current
 
 ## Scientific Slides Workflow
 
-1. Read `references/style-profile.md` and `references/scientific-slides.md`, and build the chosen format (PowerPoint, HTML, or Beamer) from its template in `yangtaogit/tao-slides`. Other requested formats keep Tao Style visual preferences where practical.
+1. Read `references/style-profile.md` and `references/scientific-slides.md`, and follow its template protocol: inspect the `yangtaogit/tao-slides` template for the chosen format (PowerPoint, HTML, or Beamer) before using it, and generate content in a copy or a new project directory. Other requested formats keep Tao Style visual preferences where practical.
 2. For plots included in slides, apply the scientific plotting workflow unless the user asks otherwise.
 
 ## Academic Documents Workflow
@@ -59,7 +59,7 @@ When Tao explicitly asks to save, remember, or update a persistent preference, r
 - `references/scientific-plotting.md`: scientific plotting rules for any plotting stack.
 - `references/matplotlib.md`: Python/Matplotlib implementation with the bundled helper, including an end-to-end template.
 - `references/plotly.md`: Plotly style mapping, shared-font/offline HTML export, and accepted native 3D rendering differences.
-- `references/scientific-slides.md`: scientific slide rules for PowerPoint, HTML, and Beamer, all based on the `yangtaogit/tao-slides` templates.
+- `references/scientific-slides.md`: scientific slide rules for PowerPoint, HTML, and Beamer, including the `yangtaogit/tao-slides` templates.
 - `references/academic-documents.md`: academic document rules, including the `yangtaogit/tao-document` template.
 - `scripts/apply_tao_style.py`: Matplotlib style helper with a Plotly starter; import it or print its settings as JSON or mplstyle.
 - `scripts/manage_fonts.py`: registers the bundled fonts only in the current Matplotlib process and verifies availability.

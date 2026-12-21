@@ -27,8 +27,8 @@
 ## 范围
 
 - 科研绘图：默认 Python/Matplotlib；规则可迁移到 MATLAB、C++/ROOT、Plotly 和 LaTeX/pgfplots。
-- 科研报告：支持 PowerPoint、HTML、Beamer。
-- 学术文档：支持 [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document/) 模板。
+- 科研报告：支持 [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) 模板（PowerPoint、HTML、Beamer）。
+- 学术文档：支持 [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document) 模板。
 - 规则文件：`references/style-profile.md`（共享色值与字体）、`references/scientific-plotting.md`（通用绘图规则）、`references/matplotlib.md`（Matplotlib helper 用法）、`references/plotly.md`（Plotly 与交互 HTML）、`references/scientific-slides.md`（科研报告：PowerPoint、HTML、Beamer）、`references/academic-documents.md`（学术文档）。Python helper：`scripts/apply_tao_style.py`。
 
 ## 科研绘图风格
@@ -132,14 +132,15 @@
 ## 学术报告 / Slides
 
 - 生成科研 slides 且未指定输出格式时，先询问使用 PowerPoint、HTML 还是 Beamer。
-- 三种格式都基于 [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) 中的模板：PowerPoint `powerpoint/slides.pptx`、HTML `html/report-template.html`、Beamer `beamer/`。
-- 生成前获取或定位模板，阅读其 README 和 `AGENTS.md`，按模板的页面、字号、字体和排版规范制作；在模板副本或新的报告项目目录中生成内容，不直接修改模板源，除非明确要求修改模板。
+- 三种格式都使用 [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) 模板。
+- 生成前获取或定位模板，并检查 README、`AGENTS.md`、所选格式的模板文件和构建命令。
+- 在模板副本或新的报告项目目录中生成内容，不直接修改模板源，除非明确要求修改模板。
 - 插图使用矢量图：PowerPoint 和 HTML 用 SVG，Beamer 用 PDF。
 - slides 中的新科研图仍遵守 tao-style 科研绘图规则。
 
 ## 学术文档 / Documents
 
-- 生成学术文档、manuscript、report、note 或 handout 且未指定模板时，先询问是否使用 [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document/) 模板。
+- 生成学术文档、manuscript、report、note 或 handout 且未指定模板时，先询问是否使用 [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document) 模板。
 - 使用该模板时，生成前获取或定位模板，并检查 README、示例、样式文件、资源文件和构建命令。
 - 在模板副本或新的文档项目目录中生成内容，不直接修改模板源，除非明确要求修改模板。
 - 文档中新增科研图仍遵守 tao-style 科研绘图规则。
@@ -321,8 +322,8 @@ Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘
 ## Scope
 
 - Scientific plotting defaults to Python/Matplotlib. Rules are portable to MATLAB, C++/ROOT, Plotly, and LaTeX/pgfplots.
-- Scientific reports support PowerPoint, HTML, and Beamer.
-- Academic documents support the [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document/) template.
+- Scientific reports support the [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) templates (PowerPoint, HTML, and Beamer).
+- Academic documents support the [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document) template.
 - Rule files: `references/style-profile.md` (shared palette and fonts), `references/scientific-plotting.md` (plotting rules for any stack), `references/matplotlib.md` (Matplotlib helper usage), `references/plotly.md` (Plotly and interactive HTML), `references/scientific-slides.md` (scientific reports in PowerPoint, HTML, and Beamer), `references/academic-documents.md` (academic documents). Python helper: `scripts/apply_tao_style.py`.
 
 ## Scientific Plotting Rules
@@ -426,15 +427,16 @@ These rules are the preferred default, not fixed requirements: place the legend 
 ## Scientific Report / Slides Style
 
 - When generating scientific slide reports and no output format is specified, ask whether to use PowerPoint, HTML, or Beamer.
-- All three formats are based on the templates in [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides): PowerPoint `powerpoint/slides.pptx`, HTML `html/report-template.html`, and Beamer `beamer/`.
-- Before generating, fetch or locate the templates and read their README and `AGENTS.md`; follow the template's page, font size, font, and layout rules, and do not assume template filenames or build commands without checking. Generate content in a copied template or a new report project directory, and do not directly modify the template source unless explicitly requested.
+- All three formats use the [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) templates.
+- Before generating, fetch or locate the template and inspect its README, `AGENTS.md`, the files for the chosen format, and build commands.
+- Generate content in a copied template or a new report project directory. Do not directly modify the template source unless explicitly requested.
 - Figures are vector graphics: SVG in PowerPoint and HTML, PDF in Beamer.
 - New scientific figures used in slides should still follow the tao-style scientific plotting rules.
 
 ## Academic Documents Style
 
-- When generating an academic document, manuscript, report, note, or handout and no template is specified, ask whether to use the [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document/) template.
-- If `tao-document` is used, fetch or locate the template and inspect its README, examples, style files, assets, and build commands before generating.
+- When generating an academic document, manuscript, report, note, or handout and no template is specified, ask whether to use the [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document) template.
+- When this template is used, fetch or locate it before generating and inspect its README, examples, style files, assets, and build commands.
 - Generate content in a copied template or a new document project directory. Do not directly modify the template source unless explicitly requested.
 - New scientific figures used in documents should still follow the tao-style scientific plotting rules.
 
