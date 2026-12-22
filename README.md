@@ -44,7 +44,7 @@
 - 交互 HTML 优先使用 Plotly，沿用 tao-style 配色、字号、线型与坐标框规则，并指定 Helvetica。
 - 多个 HTML 共用一份 `plotly.min.js` 和 `tao-fonts.css`，避免重复嵌入；支持离线打开，分享时需携带这两个文件。
 - 接受 Plotly 与 Matplotlib 正常的 3D 渲染差异，不为追求外观一致而额外修改原生渲染。
-- 具体映射和导出方式见 [Plotly 规则](references/plotly.md)；现有 Plotly helper 是基础设置，完整样式需要按该规则补齐。
+- 具体映射和导出方式见 [Plotly 规则](references/plotly.md)；Plotly helper 设置坐标框、字体、图例和二维 colorbar，并自动扩展画布，使坐标框保持规定尺寸；曲线、色阶、log 刻度和三维场景需要按该规则补齐。
 
 ### 字体与字号
 
@@ -69,14 +69,14 @@
 - 坐标轴线宽为 `0.6 pt`；主 tick 线宽为 `0.6`；副 tick 线宽为 `0.3`。
 - 默认不使用 grid；需要网格线时，只显示主 tick 对应的灰色 dotted 网格线，颜色 `#9E9E9E`，线型 `":"`，线宽 `0.2 pt`，不显示副 tick 网格线。
 - 单位格式：`Quantity [Unit]`，例如 `Bias Voltage [V]`、`Current [A]`。
-- base-10 log 主刻度使用普通文本上标，如 `10⁻⁶`；不用 Matplotlib mathtext；副 tick 默认保留。
+- base-10 log 主刻度使用普通文本上标，如 `10⁻⁶`；不用 Matplotlib mathtext；副 tick 默认保留。不足两个数量级时，同时标注 `2×10⁻³`、`5×10⁻³` 等刻度。
 
 ### 三维坐标
 
-- Matplotlib 三维图默认将 Z 轴、刻度和轴标题放在画面左侧，色标仍在右侧；导出时自适应包含左侧标题。Plotly 保留原生三维渲染。
+- Matplotlib 三维图默认将 Z 轴、刻度和轴标题放在画面左侧，色标仍在右侧；导出时按实际绘制内容裁切，不留大块空白。Plotly 保留原生三维渲染。
 
-- 默认显示 `X/Y/Z` 坐标框并使用正交投影 `projection="ortho"`；仅在强调景深时使用透视投影。pane 透明，pane 边和轴线为黑色 `0.6 pt`，并用 `add_matplotlib_3d_box_edge` 补齐后侧竖棱。
-- tick 向内；仅显示主 tick 对应的灰色点状网格（`#9E9E9E`、`":"`、`0.2 pt`）。每轴约 5 个主 tick，轴标题 `9 pt`、tick label `8 pt`，单位继续使用 `Quantity [Unit]`。
+- 默认显示 `X/Y/Z` 坐标框并使用正交投影 `projection="ortho"`；仅在强调景深时使用透视投影。pane 透明，pane 边和轴线为黑色 `0.6 pt`，并用 `add_matplotlib_3d_box_edge` 补齐 Matplotlib 漏画的棱线。
+- 仅显示主 tick（向内）及其对应的灰色点状网格（`#9E9E9E`、`":"`、`0.2 pt`）。每轴约 5 个主 tick，轴标题 `9 pt`、tick label `8 pt`，单位继续使用 `Quantity [Unit]`。
 - 紧凑布局以 `zoom=1.2`、`tick_pad=-1.5`、`labelpad=-3.0`、`zlabelpad=-6.0` 为起始值，并按最终视角检查。
 - 额外数值使用 tao 梯度；colorbar 置于右侧、黑色 `0.6 pt` 外框，并通过 `add_matplotlib_3d_colorbar` 避免与标签重叠。三维 canvas 按视角、数据和 colorbar 自适应，不受二维单图坐标框尺寸限制。
 - X/Y/Z 需要真实等比例时，按显示范围设置 box aspect；范围比例极端时先询问是否裁剪。
@@ -179,16 +179,16 @@
     <td>4D 数据颜色映射</td>
   </tr>
   <tr>
-    <td><img src="example/surface_3d.svg" alt="3D surface example" height="220"></td>
-    <td><img src="example/data_4d.svg" alt="4D data color mapping example" height="220"></td>
+    <td><img src="example/surface_3d.svg" alt="3D surface example" height="160"></td>
+    <td><img src="example/data_4d.svg" alt="4D data color mapping example" height="160"></td>
   </tr>
   <tr>
     <td width="50%">隐藏坐标三维曲面图</td>
     <td>隐藏坐标 4D 数据图</td>
   </tr>
   <tr>
-    <td><img src="example/surface_3d_hidden_axes.svg" alt="Hidden-axis 3D surface example" height="220"></td>
-    <td><img src="example/data_4d_hidden_axes.svg" alt="Hidden-axis 4D data example" height="220"></td>
+    <td><img src="example/surface_3d_hidden_axes.svg" alt="Hidden-axis 3D surface example" height="160"></td>
+    <td><img src="example/data_4d_hidden_axes.svg" alt="Hidden-axis 4D data example" height="160"></td>
   </tr>
   <tr>
     <td width="50%">XY 离散数据与拟合</td>
@@ -339,7 +339,7 @@ Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘
 - Prefer Plotly for interactive HTML, retaining tao-style colors, sizes, line styles, axes and specified Helvetica.
 - Share one `plotly.min.js` and `tao-fonts.css` across HTML pages to avoid duplicate payloads. Include both files when sharing the offline bundle.
 - Accept normal native 3D rendering differences between Plotly and Matplotlib; do not modify native rendering merely to make their appearance match.
-- See the [Plotly rules](references/plotly.md) for style mapping and export details. The current Plotly helper supplies starter settings; complete the style according to that reference.
+- See the [Plotly rules](references/plotly.md) for style mapping and export details. The Plotly helper sets the axes box, fonts, legend and 2D colorbars, and expands the canvas so the axes box keeps its specified size; style the traces, colorscales, log ticks and 3D scenes according to that reference.
 
 ### Fonts and Sizes
 
@@ -364,14 +364,14 @@ Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘
 - Axis line width is `0.6 pt`; major tick width `0.6`, length `2.5 pt`; minor tick width `0.3`, length `1.5 pt`.
 - Grid lines are off by default; when needed, show only major-tick grid lines with color `#9E9E9E`, dotted linestyle `":"`, and linewidth `0.2 pt`. Do not show minor-tick grid lines.
 - Units use square brackets, such as `Bias Voltage [V]` and `Current [A]`.
-- Base-10 log major ticks should be displayed as plain-text superscripts such as `10⁻⁶`, not Matplotlib mathtext. Minor ticks should remain visible unless they become too crowded.
+- Base-10 log major ticks should be displayed as plain-text superscripts such as `10⁻⁶`, not Matplotlib mathtext. Minor ticks should remain visible unless they become too crowded. With fewer than two decades, ticks such as `2×10⁻³` and `5×10⁻³` are labeled too.
 
 ### 3D Axes
 
-- Matplotlib 3D figures place the Z axis, ticks and title on the screen-left side by default, with colorbars on the right; adaptive export includes the left-side title. Plotly retains its native 3D rendering.
+- Matplotlib 3D figures place the Z axis, ticks and title on the screen-left side by default, with colorbars on the right; export crops to what is actually drawn, without large blank areas. Plotly retains its native 3D rendering.
 
-- Show the `X/Y/Z` coordinate box by default with orthographic projection, `projection="ortho"`; use perspective only when depth is intentional. Keep panes transparent with black `0.6 pt` pane edges and axis lines, and close the rear vertical edge with `add_matplotlib_3d_box_edge`.
-- Point ticks inward and show only major-tick grids using `#9E9E9E`, `":"`, and `0.2 pt`. Keep about five major ticks per axis, with `9 pt` axis labels, `8 pt` tick labels, and `Quantity [Unit]` units.
+- Show the `X/Y/Z` coordinate box by default with orthographic projection, `projection="ortho"`; use perspective only when depth is intentional. Keep panes transparent with black `0.6 pt` pane edges and axis lines, and use `add_matplotlib_3d_box_edge` to stroke the box edges Matplotlib leaves out.
+- Show only major ticks, pointing inward, and their grid lines, using `#9E9E9E`, `":"`, and `0.2 pt`. Keep about five major ticks per axis, with `9 pt` axis labels, `8 pt` tick labels, and `Quantity [Unit]` units.
 - Start compact layout at `zoom=1.2`, `tick_pad=-1.5`, `labelpad=-3.0`, and `zlabelpad=-6.0`, then verify at the final view angle.
 - Encode additional values with tao gradients. Put a black `0.6 pt` colorbar on the right using `add_matplotlib_3d_colorbar` to avoid label overlap. Size the 3D canvas for the view, data, and colorbar rather than the 2D single-panel axes-box rule.
 - For true equal-unit X/Y/Z data, set the box aspect from displayed ranges; ask before cropping when the ratio is extreme.
@@ -474,16 +474,16 @@ These rules are the preferred default, not fixed requirements: place the legend 
     <td>4D Data Color Mapping</td>
   </tr>
   <tr>
-    <td><img src="example/surface_3d.svg" alt="3D surface example" height="220"></td>
-    <td><img src="example/data_4d.svg" alt="4D data color mapping example" height="220"></td>
+    <td><img src="example/surface_3d.svg" alt="3D surface example" height="160"></td>
+    <td><img src="example/data_4d.svg" alt="4D data color mapping example" height="160"></td>
   </tr>
   <tr>
     <td width="50%">Hidden-Axis 3D Surface</td>
     <td>Hidden-Axis 4D Data</td>
   </tr>
   <tr>
-    <td><img src="example/surface_3d_hidden_axes.svg" alt="Hidden-axis 3D surface example" height="220"></td>
-    <td><img src="example/data_4d_hidden_axes.svg" alt="Hidden-axis 4D data example" height="220"></td>
+    <td><img src="example/surface_3d_hidden_axes.svg" alt="Hidden-axis 3D surface example" height="160"></td>
+    <td><img src="example/data_4d_hidden_axes.svg" alt="Hidden-axis 4D data example" height="160"></td>
   </tr>
   <tr>
     <td width="50%">XY Data and Linear Fit</td>

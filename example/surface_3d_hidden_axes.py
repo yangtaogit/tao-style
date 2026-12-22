@@ -21,6 +21,7 @@ from apply_tao_style import (  # noqa: E402
     hide_matplotlib_3d_axes,
     matplotlib_colormap,
     matplotlib_rcparams,
+    save_adaptive_figure,
 )
 
 
@@ -56,7 +57,7 @@ def main() -> None:
     ax.set_ylim(float(y.min()), float(y.max()))
     ax.set_zlim(float(zz.min()) * 1.08, float(zz.max()) * 1.08)
     try:
-        ax.set_box_aspect((1.0, 0.88, 0.58), zoom=1.12)
+        ax.set_box_aspect((1.0, 0.88, 0.58), zoom=1.05)
     except TypeError:
         ax.set_box_aspect((1.0, 0.88, 0.58))
         ax.dist = 7.0
@@ -70,7 +71,7 @@ def main() -> None:
     cbar.outline.set_linewidth(0.6)
 
     output = Path(__file__).with_suffix(".svg")
-    fig.savefig(output, bbox_inches="tight", pad_inches=0.03)
+    save_adaptive_figure(fig, output)
     plt.close(fig)
     print(output)
 

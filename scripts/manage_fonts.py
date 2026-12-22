@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 
@@ -40,6 +41,16 @@ def font_available(font_name: str = PREFERRED_FONT) -> bool:
 
     names = _matplotlib_font_names()
     return names is not None and font_name.casefold() in names
+
+
+def installed_font_families(font_names: Iterable[str]) -> list[str]:
+    """Return the families this Matplotlib process can load, in the given order.
+
+    Without Matplotlib nothing can be checked, so every name is returned.
+    """
+
+    known = _matplotlib_font_names()
+    return [name for name in font_names if known is None or name.casefold() in known]
 
 
 def register_bundled_fonts() -> list[Path]:

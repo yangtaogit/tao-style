@@ -48,6 +48,17 @@ def validate_source(root: Path) -> None:
             raise RuntimeError(f"Missing installable entry: {root / entry}")
 
 
+def refuse_source_target(root: Path, target: Path) -> None:
+    """Refuse a target directory that is, or contains, this repository.
+
+    A link to the repository is fine: replacing it removes only the link.
+    """
+
+    real = target.resolve()
+    if not target.is_symlink() and (real == root or real in root.parents):
+        raise RuntimeError(f"Target contains the source repository: {target}. Refusing to replace it.")
+
+
 def remove_existing_target(target: Path, *, dry_run: bool) -> None:
     if target.name != SKILL_NAME:
         raise RuntimeError(f"Refusing to remove unexpected target name: {target}")
@@ -65,8 +76,7 @@ def remove_existing_target(target: Path, *, dry_run: bool) -> None:
 
 
 def copy_install(root: Path, target: Path, *, force: bool, dry_run: bool) -> None:
-    if target.resolve() == root.resolve():
-        raise RuntimeError("Copy target is the repository root; refusing to overwrite the source.")
+    refuse_source_target(root, target)
 
     if target.exists() or target.is_symlink():
         if not force:
@@ -91,9 +101,10 @@ def copy_install(root: Path, target: Path, *, force: bool, dry_run: bool) -> Non
 
 
 def symlink_install(root: Path, target: Path, *, force: bool, dry_run: bool) -> None:
-    if target.is_symlink() and target.resolve() == root.resolve():
+    if target.is_symlink() and target.resolve() == root:
         print(f"Already linked: {target} -> {root}")
         return
+    refuse_source_target(root, target)
 
     if target.exists() or target.is_symlink():
         if not force:

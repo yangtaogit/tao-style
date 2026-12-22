@@ -23,6 +23,7 @@ from apply_tao_style import (  # noqa: E402
     hide_matplotlib_3d_axes,
     matplotlib_colormap,
     matplotlib_rcparams,
+    save_adaptive_figure,
 )
 
 
@@ -90,7 +91,7 @@ def main() -> None:
     cbar.outline.set_linewidth(0.6)
 
     output = Path(__file__).with_suffix(".svg")
-    fig.savefig(output, bbox_inches="tight", pad_inches=0.03)
+    save_adaptive_figure(fig, output)
     plt.close(fig)
     print(output)
 

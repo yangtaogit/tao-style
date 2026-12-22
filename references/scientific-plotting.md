@@ -53,6 +53,7 @@ The rules are language-agnostic. Default to Python/Matplotlib when the user has 
 - Major ticks: width `0.6`, length `2.5 pt`. Minor ticks: width `0.3`, length `1.5 pt`.
 - No grid lines by default. When grid lines are needed, show only major-tick grid lines: gray `#9E9E9E`, dotted `":"`, linewidth `0.2 pt`; never minor-tick grid lines.
 - Base-10 log axes: format major tick labels visually as `10^{n}`, not `1eN` or plain exponent notation, written as ordinary text with Unicode superscripts such as `10⁻⁶` so the axis font is kept. If the active Helvetica-compatible font lacks superscript glyphs, switch to a plain sans fallback with complete superscript coverage rather than math rendering. Keep minor ticks visible unless they overcrowd the plot.
+- A log axis always shows at least two numbers. With fewer than two decades in view, also label multiples such as `2×10⁻³` and `5×10⁻³`. When all decades would crowd the axis, label every second or further one and mark the rest with minor ticks.
 
 ## Color
 
@@ -133,7 +134,7 @@ For Plotly, use the native 3D mapping in [plotly.md](plotly.md#native-3d-renderi
 
 - Show the X/Y/Z coordinate box and grid by default, with the three inner panes transparent and a black `0.6 pt` stroke on pane edges and axis lines, so the box reads as a closed black wireframe rather than shaded panels. Do not add other manual frames.
 - Use orthographic projection by default: vertical lines stay vertical on screen and equal heights remain comparable along the depth direction. Perspective tilts the Z axis toward a vanishing point and distorts height comparison, so use it, optionally with a longer focal length to reduce distortion, only when Tao asks for a presentation-style depth effect.
-- Show only major-tick grid lines on the panes: gray `#9E9E9E`, dotted `":"`, linewidth `0.2 pt`. Use inward ticks.
+- Show only major ticks, pointing inward, and their grid lines on the panes: gray `#9E9E9E`, dotted `":"`, linewidth `0.2 pt`.
 - In Matplotlib, put the Z axis line, ticks, tick labels, and title on the screen-left side by default; this preference does not apply to Plotly.
 - Keep the layout compact in layers rather than with aggressive negative padding: enlarge the plotting area and crop the outer whitespace adaptively; limit each axis to about five major ticks and shorten tick text with unit scaling, putting the scale in the axis label, such as `Time [μs]`; then close the remaining gap with mild negative tick and title padding. Each axis title must still clear its own tick labels by at least `3 pt`.
 - Typography follows 2D plots: ordinary text font, axis labels at `9 pt`, tick labels at `8 pt`, and Computer Modern only for real mathematical expressions. Use plain `X`, `Y`, and `Z` labels unless Tao specifies physical quantities and units; with known units keep the square-bracket format, such as `X Position [mm]`.
