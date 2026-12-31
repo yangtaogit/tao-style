@@ -11,7 +11,6 @@
 <p align="center">
   <img alt="Skill: tao-style" src="https://img.shields.io/badge/Skill-tao--style-2A2F80">
   <img alt="Scientific plotting" src="https://img.shields.io/badge/Scientific%20Plotting-Matplotlib-4378BC">
-  <img alt="Slides: Beamer" src="https://img.shields.io/badge/Slides-Beamer-808080">
   <img alt="Codex" src="https://img.shields.io/badge/Codex-ready-000000">
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude%20Code-ready-B04A4A">
 </p>
@@ -22,14 +21,12 @@
 
 <a id="chinese-version"></a>
 
-`tao-style` 是面向科研绘图和科研报告生成的个人视觉风格 Skill。Codex 或 Claude Code 可在生成图表、slides 和相关科研视觉材料时调用。
+`tao-style` 是面向科研绘图的个人视觉风格 Skill。Codex 或 Claude Code 可在绘制、修改和导出科研图表时调用。
 
 ## 范围
 
 - 科研绘图：默认 Python/Matplotlib；规则可迁移到 MATLAB、C++/ROOT、Plotly 和 LaTeX/pgfplots。
-- 科研报告：支持 [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) 模板（PowerPoint、HTML、Beamer）。
-- 学术文档：支持 [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document) 模板。
-- 规则文件：`references/style-profile.md`（共享色值与字体）、`references/scientific-plotting.md`（通用绘图规则）、`references/matplotlib.md`（Matplotlib helper 用法）、`references/plotly.md`（Plotly 与交互 HTML）、`references/scientific-slides.md`（科研报告：PowerPoint、HTML、Beamer）、`references/academic-documents.md`（学术文档）。Python helper：`scripts/apply_tao_style.py`。
+- 规则文件：`references/style-profile.md`（色值与字体）、`references/scientific-plotting.md`（通用绘图规则）、`references/matplotlib.md`（Matplotlib helper 用法）、`references/plotly.md`（Plotly 与交互 HTML）。Python helper：`scripts/apply_tao_style.py`。
 
 ## 科研绘图风格
 
@@ -37,7 +34,7 @@
 
 - 默认后端：Python/Matplotlib。
 - 未指定格式时只保存 SVG，不同时生成 PNG、PDF 或其他预览副本；仅在明确要求或目标平台需要时额外输出其他格式。
-- 默认 SVG 将文字转为 path，确保跨环境显示一致。明确要求 PDF 时嵌入字体；只有明确需要可编辑文字时，才保留 SVG/PDF 文本并确认目标环境具备对应字体。
+- 默认 SVG 将文字转为 path，确保跨环境显示一致。明确要求 PDF 或图要插入 LaTeX 时，输出 PDF 并嵌入字体；只有明确需要可编辑文字时，才保留 SVG/PDF 文本并确认目标环境具备对应字体。
 
 ### Plotly 交互 HTML
 
@@ -128,22 +125,6 @@
 - y 轴模式未指定且上下文不明确时，默认使用 raw `Count` 并说明假设；仅在归一化会实质影响结果时询问是否使用 `Probability Density [1/Unit]`。
 - 默认样式为阶梯状 bin 外轮廓加浅填充色；外轮廓沿 bin 边界绘制，不连接 bin 中点。
 - 只有 bin 宽较大、统计量较低或需要拟合并展示每个 bin 的不确定度时，才使用 marker + errorbar。
-
-## 学术报告 / Slides
-
-- 生成科研 slides 且未指定输出格式时，先询问使用 PowerPoint、HTML 还是 Beamer。
-- 三种格式都使用 [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) 模板。
-- 生成前获取或定位模板，并检查 README、`AGENTS.md`、所选格式的模板文件和构建命令。
-- 在模板副本或新的报告项目目录中生成内容，不直接修改模板源，除非明确要求修改模板。
-- 插图使用矢量图：PowerPoint 和 HTML 用 SVG，Beamer 用 PDF。
-- slides 中的新科研图仍遵守 tao-style 科研绘图规则。
-
-## 学术文档 / Documents
-
-- 生成学术文档、manuscript、report、note 或 handout 且未指定模板时，先询问是否使用 [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document) 模板。
-- 使用该模板时，生成前获取或定位模板，并检查 README、示例、样式文件、资源文件和构建命令。
-- 在模板副本或新的文档项目目录中生成内容，不直接修改模板源，除非明确要求修改模板。
-- 文档中新增科研图仍遵守 tao-style 科研绘图规则。
 
 ## 绘图风格样例
 
@@ -317,14 +298,12 @@ Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘
 
 <a id="english-version"></a>
 
-`tao-style` is a personal visual-style Skill for scientific plots and scientific reports. Codex or Claude Code can apply it when generating plots, slides, and related scientific visual materials.
+`tao-style` is a personal visual-style Skill for scientific plots. Codex or Claude Code can apply it when creating, editing, and exporting scientific figures.
 
 ## Scope
 
 - Scientific plotting defaults to Python/Matplotlib. Rules are portable to MATLAB, C++/ROOT, Plotly, and LaTeX/pgfplots.
-- Scientific reports support the [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) templates (PowerPoint, HTML, and Beamer).
-- Academic documents support the [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document) template.
-- Rule files: `references/style-profile.md` (shared palette and fonts), `references/scientific-plotting.md` (plotting rules for any stack), `references/matplotlib.md` (Matplotlib helper usage), `references/plotly.md` (Plotly and interactive HTML), `references/scientific-slides.md` (scientific reports in PowerPoint, HTML, and Beamer), `references/academic-documents.md` (academic documents). Python helper: `scripts/apply_tao_style.py`.
+- Rule files: `references/style-profile.md` (palette and fonts), `references/scientific-plotting.md` (plotting rules for any stack), `references/matplotlib.md` (Matplotlib helper usage), `references/plotly.md` (Plotly and interactive HTML). Python helper: `scripts/apply_tao_style.py`.
 
 ## Scientific Plotting Rules
 
@@ -332,7 +311,7 @@ Claude Code 可用 `/tao-style` 调用。未显式调用但任务涉及科研绘
 
 - Default backend: Python/Matplotlib.
 - When no format is specified, save only SVG; do not also generate PNG, PDF, or other preview copies. Produce another format only when explicitly requested or required by the target medium.
-- Default SVG output converts text to paths for stable cross-environment rendering. Embed fonts when PDF is explicitly requested. Keep editable SVG/PDF text only when explicitly needed and after confirming that the target environment has the required fonts.
+- Default SVG output converts text to paths for stable cross-environment rendering. Export PDF with embedded fonts when it is explicitly requested or the plot goes into LaTeX. Keep editable SVG/PDF text only when explicitly needed and after confirming that the target environment has the required fonts.
 
 ### Plotly Interactive HTML
 
@@ -423,22 +402,6 @@ These rules are the preferred default, not fixed requirements: place the legend 
 - If the y-axis mode is unspecified and not clear from context, default to raw `Count` and state the assumption; ask about normalized `Probability Density [1/Unit]` only when normalization materially affects the result.
 - The default histogram style is a stepped bin outline with a light fill, meaning the outline follows bin edges. It is not a line connecting bin centers.
 - Use marker + errorbar only for special cases such as wide bins, low statistics, or fitted binned data with uncertainty shown for each bin.
-
-## Scientific Report / Slides Style
-
-- When generating scientific slide reports and no output format is specified, ask whether to use PowerPoint, HTML, or Beamer.
-- All three formats use the [`yangtaogit/tao-slides`](https://github.com/yangtaogit/tao-slides) templates.
-- Before generating, fetch or locate the template and inspect its README, `AGENTS.md`, the files for the chosen format, and build commands.
-- Generate content in a copied template or a new report project directory. Do not directly modify the template source unless explicitly requested.
-- Figures are vector graphics: SVG in PowerPoint and HTML, PDF in Beamer.
-- New scientific figures used in slides should still follow the tao-style scientific plotting rules.
-
-## Academic Documents Style
-
-- When generating an academic document, manuscript, report, note, or handout and no template is specified, ask whether to use the [`yangtaogit/tao-document`](https://github.com/yangtaogit/tao-document) template.
-- When this template is used, fetch or locate it before generating and inspect its README, examples, style files, assets, and build commands.
-- Generate content in a copied template or a new document project directory. Do not directly modify the template source unless explicitly requested.
-- New scientific figures used in documents should still follow the tao-style scientific plotting rules.
 
 ## Plotting Examples
 

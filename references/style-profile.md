@@ -1,6 +1,6 @@
 # Tao Style Profile
 
-The visual identity shared by every Tao Style module: palette, gradients, fonts, and general principles. Module rules live in [scientific-plotting.md](scientific-plotting.md) (implemented in [matplotlib.md](matplotlib.md) and [plotly.md](plotly.md)), [scientific-slides.md](scientific-slides.md), and [academic-documents.md](academic-documents.md).
+The palette, gradients, and fonts of Tao Style. The plotting rules that use them live in [scientific-plotting.md](scientific-plotting.md) and are implemented in [matplotlib.md](matplotlib.md) and [plotly.md](plotly.md).
 
 ## Color
 
@@ -23,10 +23,3 @@ The visual identity shared by every Tao Style module: palette, gradients, fonts,
 - Mathematics: Computer Modern, for real mathematical expressions.
 - The Skill bundles Helvetica under `assets/fonts/helvetica/`. Load it only in the current rendering process when the backend supports local registration ([matplotlib.md](matplotlib.md) for Matplotlib, a document-local `@font-face` in [plotly.md](plotly.md) for HTML). Never copy bundled fonts into system or user font directories; keep font selection explicit in code and prefer backend-local loading over environment-wide installation.
 - Use a Helvetica-compatible fallback such as `Arimo`, `Noto Sans`, or `Nimbus Sans` only when the backend cannot load local fonts, process-local loading fails, or the bundled files are unavailable. Disclose the substitution, and prefer a fallback with complete superscript glyphs when log-axis labels need them.
-
-## Generated Images and Diagrams
-
-- Generated images and diagrams are part of Tao Style, but their detailed specification is intentionally lighter than the scientific plotting module.
-- Use the same general visual identity when relevant: clean composition, restrained colors, readable labels, and clear spatial hierarchy.
-- Text in generated images: avoid unless necessary; if necessary, verify spelling and legibility.
-- Scientific diagrams: prioritize clarity, correct labels, and clean spatial hierarchy over decoration.

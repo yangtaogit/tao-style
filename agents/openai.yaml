@@ -1,9 +1,9 @@
 interface:
   display_name: "tao-style"
-  short_description: "Tao's reusable style for scientific artifacts"
+  short_description: "Tao's reusable style for scientific plots"
   icon_small: "./assets/tao-style-icon.png"
   icon_large: "./assets/tao-style-icon.png"
-  default_prompt: "Use $tao-style to create a scientific figure, document, or presentation in Tao's saved visual style."
+  default_prompt: "Use $tao-style to create a scientific plot in Tao's saved visual style."
 
 policy:
   allow_implicit_invocation: true

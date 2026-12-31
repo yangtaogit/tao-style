@@ -154,7 +154,7 @@ Interactive HTML requests follow [plotly.md](plotly.md#compact-offline-html-expo
 - When no format is specified, save exactly one SVG file. Do not also generate PNG, PDF, TIFF, or raster-preview copies; generate another format only when the user explicitly requests it or the target medium requires it.
 - Default SVG export is font-stable across viewing environments: convert text to paths.
 - When raster output is explicitly requested, use PNG or TIFF at the requested resolution, or `300 DPI` when no resolution is given.
-- When PDF is explicitly requested, embed the fonts.
+- Export plots that go into LaTeX, including Beamer, as PDF, because LaTeX does not include SVG directly. Embed the fonts in every PDF.
 - Keep editable text in SVG/PDF only when the user explicitly needs text editing and the target machine or editor has the required fonts available.
 
 ## Figure QA Checklist
